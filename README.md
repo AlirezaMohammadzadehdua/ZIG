@@ -4,9 +4,9 @@
   <img src="icon_clean.png" alt="Zij" width="128">
 </p>
 
-**زیج** یک تقویم و ساعت فارسی برای نوار وظیفه (Tray) ویندوز است. با بردن نشانگر ماوس روی ساعت و تاریخ گوشه پایین-راست ویندوز، پاپ‌آپ زیج با تاریخ شمسی، تاریخ قمری، تاریخ میلادی، ساعت زنده و مناسبت‌های امروز باز می‌شود. از داخل همین پاپ‌آپ می‌توانید رویداد جدید (با تاریخ و ساعت دلخواه) ثبت کنید و رویدادهایی را که خودتان ثبت کرده‌اید حذف کنید. مناسبت‌های تقویمی (شمسی و قمری) ثابت‌اند و حذف نمی‌شوند.
+**زیج** یک تقویم و ساعت فارسی برای نوار وظیفه (Tray) ویندوز است. با بردن نشانگر ماوس روی ساعت و تاریخ گوشه پایین-راست ویندوز، پاپ‌آپ زیج با تاریخ شمسی، تاریخ قمری، تاریخ میلادی، ساعت زنده و مناسبت‌های امروز باز می‌شود. از داخل همین پاپ‌آپ می‌توانید رویداد جدید (شمسی، قمری یا میلادی، با ساعت دلخواه) ثبت کنید و رویدادهایی را که خودتان ثبت کرده‌اید حذف کنید. با دکمه «روزهای آینده» هم فهرست مناسبت‌های ۳۰ روز آینده را با تاریخ هر روز در هر سه تقویم ببینید. مناسبت‌های تقویمی (شمسی و قمری) ثابت‌اند و حذف نمی‌شوند.
 
-**Zij** is a Persian (Jalali) + Hijri tray calendar and clock for Windows. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event with a date and an optional time, and delete the events you added yourself, right from the popup. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`.
+**Zij** is a Persian (Jalali) + Hijri tray calendar and clock for Windows. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event in the Jalali, Hijri or Gregorian calendar, with an optional time. Delete the events you added yourself right from the popup. The **Upcoming** button lists the events of the next 30 days with each day shown in all three calendars. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`.
 
 ---
 
@@ -33,6 +33,7 @@
 | گزینه | کار |
 |---|---|
 | **اجرای خودکار با ویندوز** | روشن یا خاموش کردن استارتاپ خودکار (تیک کنار آن وضعیت فعلی را نشان می‌دهد) |
+| **روزهای آینده (۳۰ روز)** | فهرست مناسبت‌های ۳۰ روز آینده؛ هر روز با تاریخ شمسی، قمری و میلادی نوشته می‌شود |
 | **پوشه مناسبت‌ها (events.txt)** | باز کردن پوشه `%LOCALAPPDATA%\Zij` در ویندوز اکسپلورر؛ اگر `events.txt` نباشد، یک نمونه با راهنما ساخته می‌شود |
 | **خروج** | بستن کامل برنامه |
 
@@ -40,7 +41,7 @@
 
 ## 📝 قالب فایل `events.txt`
 
-فایل `events.txt` در پوشه `%LOCALAPPDATA%\Zij\events.txt` قرار دارد و با کدگذاری **UTF-8** خوانده می‌شود. ساده‌ترین راه ثبت، دکمه «+ ثبت رویداد جدید» در پاپ‌آپ است، اما می‌توانید فایل را دستی هم ویرایش کنید:
+فهرست مناسبت‌های روزهای آینده از همین رویدادها ساخته می‌شود و در آن هر روز با تاریخ شمسی، قمری و میلادی نمایش داده می‌شود. فایل `events.txt` در پوشه `%LOCALAPPDATA%\Zij\events.txt` قرار دارد و با کدگذاری **UTF-8** خوانده می‌شود. ساده‌ترین راه ثبت، دکمه «+ ثبت رویداد جدید» در پاپ‌آپ است، اما می‌توانید فایل را دستی هم ویرایش کنید:
 
 ```text
 # تاریخ شمسی: ماه/روز=متن
@@ -51,9 +52,14 @@
 H:9/15=ولادت امام حسن مجتبی (ع)
 H:10/1=عید سعید فطر
 
+# تاریخ میلادی: G:ماه/روز=متن
+G:12/25=کریسمس
+G:1/1=آغاز سال نو میلادی
+
 # با ساعت (اختیاری): ماه/روز@HH:mm=متن
 4/10@18:30=تولد من (با ساعت)
 H:9/15@20:00=جشن
+G:12/25@09:00=صبحانه کریسمس
 ```
 
 - خطوطی که با `#` شروع می‌شوند نادیده گرفته می‌شوند.

@@ -311,7 +311,11 @@ namespace ZijApp
 
         private Rectangle addBtnRect = Rectangle.Empty;
         private Rectangle linkRect = Rectangle.Empty;
+        private Rectangle upcomingRect = Rectangle.Empty;
         private bool linkHover = false;
+        private bool upcomingHover = false;
+
+        public event EventHandler UpcomingClicked;
         private List<Rectangle> delRects = new List<Rectangle>();
         private List<int> delIdx = new List<int>();
         private int hoverDel = -1;
@@ -396,7 +400,7 @@ namespace ZijApp
             events.Clear();
             List<EventInfo> timed = new List<EventInfo>();
             List<EventInfo> untimed = new List<EventInfo>();
-            string[] keys = { "H:" + hm + "/" + hd, jm + "/" + jd };
+            string[] keys = { "H:" + hm + "/" + hd, jm + "/" + jd, "G:" + gm + "/" + gd };
             foreach (string k in keys)
             {
                 List<EventInfo> list;
@@ -428,6 +432,7 @@ namespace ZijApp
             }
             addBtnRect = new Rectangle(S(18), newH - S(76), newW - S(36), S(40));
             linkRect = new Rectangle(S(18), newH - S(32), newW - S(36), S(20));
+            upcomingRect = new Rectangle(S(18), S(119), S(150), S(26));
             Invalidate();
         }
 
@@ -458,17 +463,19 @@ namespace ZijApp
         {
             bool h = addBtnRect.Contains(e.Location);
             bool lh = linkRect.Contains(e.Location);
+            bool uh = upcomingRect.Contains(e.Location);
             int hd = -1;
             for (int i = 0; i < delRects.Count; i++)
             {
                 if (delRects[i].Contains(e.Location)) { hd = delIdx[i]; break; }
             }
-            if (h != addHover || hd != hoverDel || lh != linkHover)
+            if (h != addHover || hd != hoverDel || lh != linkHover || uh != upcomingHover)
             {
                 addHover = h;
                 hoverDel = hd;
                 linkHover = lh;
-                this.Cursor = (h || lh || hd >= 0) ? Cursors.Hand : Cursors.Default;
+                upcomingHover = uh;
+                this.Cursor = (h || lh || uh || hd >= 0) ? Cursors.Hand : Cursors.Default;
                 Invalidate();
             }
             base.OnMouseMove(e);
@@ -476,11 +483,12 @@ namespace ZijApp
 
         protected override void OnMouseLeave(EventArgs e)
         {
-            if (addHover || hoverDel >= 0 || linkHover)
+            if (addHover || hoverDel >= 0 || linkHover || upcomingHover)
             {
                 addHover = false;
                 hoverDel = -1;
                 linkHover = false;
+                upcomingHover = false;
                 this.Cursor = Cursors.Default;
                 Invalidate();
             }
@@ -499,6 +507,11 @@ namespace ZijApp
                 if (linkRect.Contains(e.Location))
                 {
                     try { Process.Start(RepoUrl); } catch { }
+                    return;
+                }
+                if (upcomingRect.Contains(e.Location))
+                {
+                    if (UpcomingClicked != null) UpcomingClicked(this, EventArgs.Empty);
                     return;
                 }
                 for (int k = 0; k < delRects.Count; k++)
@@ -637,7 +650,11 @@ namespace ZijApp
 
             // section header
             Cyber.TextRtl(g, "// مناسبت‌های امروز", fSec, Cyber.Magenta, new Rectangle(S(18), S(122), w - S(36), S(24)), false, false);
-            Cyber.StrLtr(g, "EVT:0x" + events.Count.ToString("X2"), fMicroTech, Cyber.A(Cyber.Cyan, 150), new RectangleF(18 * scale, 124 * scale, 120 * scale, 20 * scale), false);
+            if (upcomingHover)
+            {
+                using (SolidBrush ub = new SolidBrush(Cyber.A(Cyber.Amber, 30))) g.FillRectangle(ub, upcomingRect);
+            }
+            Cyber.TextRtl(g, "روزهای آینده ›", fMore, upcomingHover ? Color.White : Cyber.A(Cyber.Amber, 225), upcomingRect, false, false);
 
             // event rows
             delRects.Clear();
@@ -660,7 +677,8 @@ namespace ZijApp
                 {
                     EventInfo ev = events[i];
                     bool isH = ev.Tag == "قمری";
-                    Color accent = isH ? Cyber.Lime : Cyber.Amber;
+                    bool isG = ev.Tag == "میلادی";
+                    Color accent = isH ? Cyber.Lime : (isG ? Cyber.Purple : Cyber.Amber);
                     bool delHot = (hoverDel == i);
 
                     using (SolidBrush strip = new SolidBrush(delHot ? Cyber.A(Cyber.Magenta, 26) : Cyber.A(Cyber.Cyan, 16)))
@@ -802,6 +820,284 @@ namespace ZijApp
         }
     }
 
+    public class UpcomingDay
+    {
+        public DateTime Date;
+        public List<EventInfo> Events = new List<EventInfo>();
+    }
+
+    // ===================== Upcoming events window =====================
+    public class UpcomingForm : Form
+    {
+        private float scale;
+        private Font fTitle, fMicro, fDay, fSub, fTag, fEvent, fNote, fChip;
+        private List<UpcomingDay> days = new List<UpcomingDay>();
+        private Rectangle closeRect;
+        private Rectangle bodyRect;
+        private bool closeHover = false;
+        private int scrollY = 0;
+        private int contentH = 0;
+
+        private static readonly string[] FaWeek = { "یکشنبه", "دوشنبه", "سه\u200cشنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه" };
+        private static readonly string[] FaMonths = { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        private static readonly string[] HMonths = { "محرم", "صفر", "ربیع\u200cالاول", "ربیع\u200cالثانی", "جمادی\u200cالاول", "جمادی\u200cالثانی", "رجب", "شعبان", "رمضان", "شوال", "ذی\u200cالقعده", "ذی\u200cالحجه" };
+
+        private int S(float v) { return (int)Math.Round(v * scale); }
+
+        public UpcomingForm(float dpiScale, FontFamily family, FontFamily techFamily, List<UpcomingDay> list)
+        {
+            scale = dpiScale;
+            days = list;
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            TopMost = true;
+            KeyPreview = true;
+            BackColor = Cyber.BgBot;
+            int w = S(560), h = S(660);
+            ClientSize = new Size(w, h);
+            using (GraphicsPath p = Cyber.Chamfer(new RectangleF(0, 0, w, h), 18 * scale))
+                Region = new Region(p);
+
+            fTitle = new Font(family, 19f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            fMicro = new Font(techFamily, 9.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            fDay = new Font(family, 15.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            fSub = new Font(family, 11f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            fTag = new Font(family, 10f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            fEvent = new Font(family, 13.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            fNote = new Font(family, 10f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            fChip = new Font(techFamily, 11f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+
+            closeRect = new Rectangle(S(20), S(18), S(30), S(30));
+            bodyRect = new Rectangle(S(16), S(96), w - S(32), h - S(96) - S(58));
+            contentH = Measure();
+        }
+
+        private int Measure()
+        {
+            int yy = 0;
+            foreach (UpcomingDay d in days)
+            {
+                yy += S(56);
+                yy += d.Events.Count == 0 ? S(24) : d.Events.Count * S(34);
+                yy += S(8);
+            }
+            return yy + S(6);
+        }
+
+        private int CountEvents()
+        {
+            int n = 0;
+            foreach (UpcomingDay d in days) n += d.Events.Count;
+            return n;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            int w = ClientSize.Width, h = ClientSize.Height;
+
+            using (GraphicsPath shape = Cyber.Chamfer(new RectangleF(0, 0, w, h), 18 * scale))
+            {
+                using (LinearGradientBrush bg = new LinearGradientBrush(new Rectangle(0, 0, w, h), Cyber.BgTop, Cyber.BgBot, LinearGradientMode.Vertical))
+                    g.FillPath(bg, shape);
+                Region old = g.Clip;
+                g.SetClip(shape, CombineMode.Intersect);
+                int step = Math.Max(4, S(24));
+                using (Pen grid = new Pen(Cyber.A(Cyber.Cyan, 12), 1f))
+                {
+                    for (int gx = step; gx < w; gx += step) g.DrawLine(grid, gx, 0, gx, h);
+                    for (int gy = step; gy < h; gy += step) g.DrawLine(grid, 0, gy, w, gy);
+                }
+                using (Pen sl = new Pen(Cyber.A(Color.FromArgb(170, 220, 255), 8), 1f))
+                {
+                    int st = Math.Max(2, S(3));
+                    for (int sy = 0; sy < h; sy += st) g.DrawLine(sl, 0, sy, w, sy);
+                }
+                g.Clip = old;
+                using (Pen glow = new Pen(Cyber.A(Cyber.Cyan, 26), 7 * scale)) g.DrawPath(glow, shape);
+                using (Pen edge = new Pen(Cyber.A(Cyber.Cyan, 205), 1.5f * scale)) g.DrawPath(edge, shape);
+            }
+
+            RectangleF bar = new RectangleF(24 * scale, 4 * scale, w - 48 * scale, 2.2f * scale);
+            using (LinearGradientBrush lb = new LinearGradientBrush(bar, Cyber.Cyan, Cyber.Magenta, 0f)) g.FillRectangle(lb, bar);
+
+            Cyber.StrLtr(g, "ZIJ//OS  UPCOMING.SCAN", fMicro, Cyber.A(Cyber.Cyan, 165), new RectangleF(S(22), S(42), S(260), S(18)), false);
+            Cyber.GlowRtl(g, "روزهای آینده", fTitle, Cyber.Magenta, new RectangleF(S(24), S(12), w - S(70), S(32)), false, 1.6f * scale, 50);
+            Cyber.TextRtl(g, "روزهای آینده", fTitle, Color.FromArgb(250, 235, 250), new Rectangle(S(24), S(12), w - S(70), S(32)), false, false);
+            string sub = "۳۰ روز آینده · شمسی، قمری و میلادی · " + PopupForm.FaNum(CountEvents().ToString()) + " مناسبت";
+            Cyber.TextRtl(g, sub, fSub, Cyber.A(Cyber.Lime, 210), new Rectangle(S(24), S(64), w - S(50), S(22)), false, true);
+
+            using (GraphicsPath cp = Cyber.Chamfer(new RectangleF(closeRect.X, closeRect.Y, closeRect.Width, closeRect.Height), 6 * scale))
+            {
+                using (SolidBrush sb = new SolidBrush(closeHover ? Cyber.A(Cyber.Magenta, 80) : Color.FromArgb(240, 8, 13, 28))) g.FillPath(sb, cp);
+                using (Pen p = new Pen(Cyber.A(Cyber.Magenta, closeHover ? 255 : 170), 1.4f * scale)) g.DrawPath(p, cp);
+            }
+            Cyber.TextRtl(g, "×", fSub, closeHover ? Color.White : Cyber.Magenta, closeRect, true, false);
+
+            using (GraphicsPath bp = Cyber.Chamfer(new RectangleF(bodyRect.X, bodyRect.Y, bodyRect.Width, bodyRect.Height), 10 * scale))
+            {
+                using (SolidBrush sb = new SolidBrush(Color.FromArgb(120, 4, 8, 18))) g.FillPath(sb, bp);
+                using (Pen pn = new Pen(Cyber.A(Cyber.Cyan, 70), 1f * scale)) g.DrawPath(pn, bp);
+            }
+
+            Region oldClip = g.Clip;
+            g.SetClip(bodyRect, CombineMode.Intersect);
+            g.TranslateTransform(0, -scrollY);
+
+            DateTime today = DateTime.Today;
+            int y = bodyRect.Y + S(6);
+            foreach (UpcomingDay d in days)
+            {
+                DrawDay(g, d, y, bodyRect.Width, today);
+                y += S(56);
+                y += d.Events.Count == 0 ? S(24) : d.Events.Count * S(34);
+                y += S(8);
+            }
+
+            g.ResetTransform();
+            g.Clip = oldClip;
+
+            if (contentH > bodyRect.Height)
+            {
+                float trackH = bodyRect.Height - S(16);
+                float thumbH = Math.Max(S(30), trackH * bodyRect.Height / (float)contentH);
+                float maxScroll = Math.Max(1, contentH - bodyRect.Height);
+                float t = scrollY / maxScroll;
+                float thumbY = bodyRect.Y + S(8) + t * (trackH - thumbH);
+                using (SolidBrush sb = new SolidBrush(Cyber.A(Cyber.Cyan, 140)))
+                    g.FillRectangle(sb, S(19), thumbY, S(3), thumbH);
+            }
+
+            Cyber.TextRtl(g, "برای ثبت یا حذف رویداد، از پاپ\u200cآپ ساعت استفاده کنید", fNote, Cyber.Dim, new Rectangle(S(24), h - S(40), w - S(48), S(22)), false, true);
+        }
+
+        private void DrawDay(Graphics g, UpcomingDay d, int y, int w, DateTime today)
+        {
+            PersianCalendar fa = new PersianCalendar();
+            HijriCalendar hi = new HijriCalendar();
+            hi.HijriAdjustment = 0;
+            int jy = fa.GetYear(d.Date), jm = fa.GetMonth(d.Date), jd = fa.GetDayOfMonth(d.Date);
+            int hy = hi.GetYear(d.Date), hm = hi.GetMonth(d.Date), hd = hi.GetDayOfMonth(d.Date);
+            int diff = (int)(d.Date.Date - today).TotalDays;
+            string rel = diff == 0 ? "امروز" : (diff == 1 ? "فردا" : PopupForm.FaNum(diff.ToString()) + " روز بعد");
+
+            int rightX = S(30);
+            int rightW = w - S(46);
+            string line1 = FaWeek[(int)d.Date.DayOfWeek] + " " + PopupForm.FaNum(jd.ToString()) + " " + FaMonths[jm - 1] + " " + PopupForm.FaNum(jy.ToString());
+            Cyber.TextRtl(g, line1, fDay, diff == 0 ? Cyber.Cyan : Cyber.Text, new Rectangle(rightX, y + S(2), rightW, S(24)), false, false);
+            string line2 = "قمری: " + PopupForm.FaNum(hd.ToString()) + " " + HMonths[hm - 1] + " " + PopupForm.FaNum(hy.ToString());
+            Cyber.TextRtl(g, line2, fSub, Cyber.Lime, new Rectangle(rightX, y + S(26), rightW, S(20)), false, false);
+
+            Cyber.StrLtr(g, d.Date.ToString("yyyy/MM/dd"), fMicro, Color.FromArgb(168, 152, 255), new RectangleF(S(30), y + S(24), S(110), S(18)), false);
+            Cyber.TextRtl(g, rel, fSub, diff == 0 ? Cyber.Magenta : Cyber.Amber, new Rectangle(S(30), y + S(4), S(110), S(20)), false, false);
+
+            using (Pen div = new Pen(Cyber.A(Cyber.Cyan, 55), 1f * scale))
+            {
+                div.DashPattern = new float[] { 4f, 3f };
+                g.DrawLine(div, S(24), y + S(52), w - S(24), y + S(52));
+            }
+
+            int ry = y + S(56);
+            if (d.Events.Count == 0)
+            {
+                Cyber.TextRtl(g, "— مناسبت ثبت\u200cشده\u200cای نیست —", fNote, Cyber.Dim, new Rectangle(S(30), ry, w - S(60), S(22)), false, true);
+                return;
+            }
+            foreach (EventInfo ev in d.Events)
+            {
+                bool isH = ev.Tag == "قمری";
+                bool isG = ev.Tag == "میلادی";
+                Color accent = isH ? Cyber.Lime : (isG ? Cyber.Purple : Cyber.Amber);
+                using (SolidBrush strip = new SolidBrush(Cyber.A(Cyber.Cyan, 14)))
+                    g.FillRectangle(strip, S(30), ry, w - S(60), S(30));
+                using (SolidBrush tick = new SolidBrush(accent))
+                    g.FillRectangle(tick, w - S(30) - S(2), ry, S(2), S(30));
+
+                int badgeW = S(52), badgeH = S(22);
+                int bx = w - S(30) - badgeW;
+                int by = ry + (S(30) - badgeH) / 2;
+                using (GraphicsPath bp = Cyber.Chamfer(new RectangleF(bx, by, badgeW, badgeH), 6 * scale))
+                {
+                    using (SolidBrush sb = new SolidBrush(Cyber.A(accent, 24))) g.FillPath(sb, bp);
+                    using (Pen pn = new Pen(Cyber.A(accent, 210), 1f * scale)) g.DrawPath(pn, bp);
+                }
+                Cyber.TextRtl(g, ev.Tag, fTag, accent, new Rectangle(bx, by, badgeW, badgeH), true, false);
+
+                int textLeft = S(38);
+                if (ev.Time.Length > 0)
+                {
+                    int chipW = S(58), chipH = S(22);
+                    int cx = S(32), cy = ry + (S(30) - chipH) / 2;
+                    using (GraphicsPath cp = Cyber.Chamfer(new RectangleF(cx, cy, chipW, chipH), 6 * scale))
+                    {
+                        using (SolidBrush sb = new SolidBrush(Color.FromArgb(220, 6, 12, 26))) g.FillPath(sb, cp);
+                        using (Pen pn = new Pen(Cyber.A(Cyber.Cyan, 180), 1f * scale)) g.DrawPath(pn, cp);
+                    }
+                    TextRenderer.DrawText(g, ev.Time, fChip, new Rectangle(cx, cy, chipW, chipH), Color.FromArgb(180, 252, 255), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                    textLeft = cx + chipW + S(8);
+                }
+                int tw = bx - S(10) - textLeft;
+                if (tw > 10)
+                    Cyber.TextRtl(g, ev.Text, fEvent, Cyber.Text, new Rectangle(textLeft, ry, tw, S(30)), false, true);
+                ry += S(34);
+            }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            bool ch = closeRect.Contains(e.Location);
+            if (ch != closeHover)
+            {
+                closeHover = ch;
+                Cursor = ch ? Cursors.Hand : Cursors.Default;
+                Invalidate(closeRect);
+            }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && closeRect.Contains(e.Location))
+            {
+                Close();
+                return;
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            int maxScroll = Math.Max(0, contentH - bodyRect.Height);
+            scrollY -= (int)Math.Round(e.Delta * 0.6);
+            if (scrollY < 0) scrollY = 0;
+            if (scrollY > maxScroll) scrollY = maxScroll;
+            Invalidate();
+            base.OnMouseWheel(e);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                Close();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            try { Native.SetForegroundWindow(this.Handle); } catch { }
+            Activate();
+        }
+    }
+
     // ===================== Custom neon button =====================
     public class NeonButton : Control
     {
@@ -861,16 +1157,20 @@ namespace ZijApp
         private Font fTitle, fLabel, fInput, fTiny, fNote, fErr, fBtn;
         private TextBox txtTitle;
         private Panel host;
-        private NeonButton btnJalali, btnHijri, btnTime, btnSave, btnCancel;
+        private NeonButton btnJalali, btnHijri, btnGreg, btnTime, btnSave, btnCancel;
         private ComboBox cbMonth, cbDay, cbHour, cbMinute;
-        private bool isHijri = false, timeOn = false, closeHover = false, initDone = false, hostFocus = false;
+        private int dateType = 0;
+        private bool timeOn = false, closeHover = false, initDone = false, hostFocus = false;
         private Rectangle closeRect;
         private string errorMsg = "";
 
         private static readonly string[] JalaliMonths = { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
         private static readonly string[] HijriMonths = { "محرم", "صفر", "ربیع\u200cالاول", "ربیع\u200cالثانی", "جمادی\u200cالاول", "جمادی\u200cالثانی", "رجب", "شعبان", "رمضان", "شوال", "ذی\u200cالقعده", "ذی\u200cالحجه" };
+        private static readonly string[] GregMonths = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
 
         public bool IsHijri;
+        public bool IsGregorian;
+        public int DateType;
         public int Month, Day, Hour, Minute;
         public bool HasTime;
         public string EventText = "";
@@ -951,6 +1251,14 @@ namespace ZijApp
             btnHijri.Size = new Size(P(88), P(30));
             Controls.Add(btnHijri);
 
+            btnGreg = new NeonButton();
+            btnGreg.Text = "میلادی";
+            btnGreg.Font = fBtn;
+            btnGreg.Accent = Cyber.Purple;
+            btnGreg.Location = new Point(btnHijri.Left - P(8) - P(88), P(148));
+            btnGreg.Size = new Size(P(88), P(30));
+            Controls.Add(btnGreg);
+
             // date combos
             cbMonth = new ComboBox();
             cbDay = new ComboBox();
@@ -1008,8 +1316,9 @@ namespace ZijApp
             cbHour.ForeColor = Cyber.Dim;
             cbMinute.ForeColor = Cyber.Dim;
 
-            btnJalali.Click += delegate { if (isHijri) SetType(false); };
-            btnHijri.Click += delegate { if (!isHijri) SetType(true); };
+            btnJalali.Click += delegate { if (dateType != 0) SetType(0); };
+            btnHijri.Click += delegate { if (dateType != 1) SetType(1); };
+            btnGreg.Click += delegate { if (dateType != 2) SetType(2); };
             cbMonth.SelectedIndexChanged += delegate { if (initDone) UpdateDays(cbDay.SelectedIndex + 1); };
             btnTime.Click += delegate
             {
@@ -1024,27 +1333,34 @@ namespace ZijApp
             btnSave.Click += delegate { SaveEvent(); };
             btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
 
-            SetType(false);
+            SetType(0);
             initDone = true;
         }
 
-        private void SetType(bool hijri)
+        private void SetType(int type)
         {
-            isHijri = hijri;
-            btnHijri.Selected = hijri;
-            btnJalali.Selected = !hijri;
+            dateType = type;
+            btnHijri.Selected = type == 1;
+            btnJalali.Selected = type == 0;
+            btnGreg.Selected = type == 2;
             btnHijri.Invalidate();
             btnJalali.Invalidate();
+            btnGreg.Invalidate();
 
             DateTime now = DateTime.Now;
             int m, d;
-            string[] months = hijri ? HijriMonths : JalaliMonths;
-            if (hijri)
+            string[] months = type == 1 ? HijriMonths : (type == 2 ? GregMonths : JalaliMonths);
+            if (type == 1)
             {
                 HijriCalendar hc = new HijriCalendar();
                 hc.HijriAdjustment = 0;
                 m = hc.GetMonth(now);
                 d = hc.GetDayOfMonth(now);
+            }
+            else if (type == 2)
+            {
+                m = now.Month;
+                d = now.Day;
             }
             else
             {
@@ -1068,8 +1384,9 @@ namespace ZijApp
             int m = cbMonth.SelectedIndex + 1;
             if (m < 1) m = 1;
             int max;
-            if (!isHijri) max = m <= 6 ? 31 : 30;
-            else max = (m == 12) ? 30 : (m % 2 == 1 ? 30 : 29);
+            if (dateType == 1) max = (m == 12) ? 30 : (m % 2 == 1 ? 30 : 29);
+            else if (dateType == 2) max = DateTime.DaysInMonth(DateTime.Now.Year, m);
+            else max = m <= 6 ? 31 : 30;
             cbDay.BeginUpdate();
             cbDay.Items.Clear();
             for (int i = 1; i <= max; i++) cbDay.Items.Add(PopupForm.FaNum(i.ToString()));
@@ -1126,7 +1443,9 @@ namespace ZijApp
                 Invalidate();
                 return;
             }
-            IsHijri = isHijri;
+            IsHijri = dateType == 1;
+            IsGregorian = dateType == 2;
+            DateType = dateType;
             Month = cbMonth.SelectedIndex + 1;
             Day = cbDay.SelectedIndex + 1;
             HasTime = timeOn;
@@ -1301,6 +1620,7 @@ namespace ZijApp
         private Rectangle popupHitRect;
 
         private bool panelOpen = false;
+        private bool upcomingOpen = false;
         private DateTime panelOpenTime = DateTime.MinValue;
         private string lastMinute = "";
         private int tickCount = 0;
@@ -1364,7 +1684,7 @@ namespace ZijApp
                     {
                         if (dlg.ShowDialog() == DialogResult.OK)
                         {
-                            AppendEvent(dlg.IsHijri, dlg.Month, dlg.Day, dlg.HasTime, dlg.Hour, dlg.Minute, dlg.EventText);
+                            AppendEvent(dlg.DateType, dlg.Month, dlg.Day, dlg.HasTime, dlg.Hour, dlg.Minute, dlg.EventText);
                             LoadEvents();
                             popup.UpdateContent(DateTime.Now, eventDict);
                         }
@@ -1392,6 +1712,8 @@ namespace ZijApp
                 }
             };
 
+            popup.UpcomingClicked += delegate { ShowUpcoming(); };
+
             // Tray icon
             Icon appIcon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             menu = new ContextMenuStrip();
@@ -1405,6 +1727,9 @@ namespace ZijApp
                 if (miStartup.Checked) EnableStartup();
                 else DisableStartup();
             };
+
+            ToolStripMenuItem miUpcoming = new ToolStripMenuItem("روزهای آینده (۳۰ روز)");
+            miUpcoming.Click += delegate { ShowUpcoming(); };
 
             ToolStripMenuItem miFolder = new ToolStripMenuItem("پوشه مناسبت\u200cها (events.txt)");
             miFolder.Click += delegate
@@ -1424,6 +1749,7 @@ namespace ZijApp
             };
 
             menu.Items.Add(miStartup);
+            menu.Items.Add(miUpcoming);
             menu.Items.Add(miFolder);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miExit);
@@ -1439,6 +1765,58 @@ namespace ZijApp
             timer.Interval = 15;
             timer.Tick += Timer_Tick;
             timer.Start();
+        }
+
+        private List<EventInfo> BuildDayEvents(DateTime date)
+        {
+            PersianCalendar fa = new PersianCalendar();
+            HijriCalendar hi = new HijriCalendar();
+            hi.HijriAdjustment = 0;
+            int jm = fa.GetMonth(date), jd = fa.GetDayOfMonth(date);
+            int hm = hi.GetMonth(date), hd = hi.GetDayOfMonth(date);
+            string[] keys = { "H:" + hm + "/" + hd, jm + "/" + jd, "G:" + date.Month + "/" + date.Day };
+            List<EventInfo> timed = new List<EventInfo>();
+            List<EventInfo> untimed = new List<EventInfo>();
+            foreach (string k in keys)
+            {
+                List<EventInfo> list;
+                if (!eventDict.TryGetValue(k, out list)) continue;
+                foreach (EventInfo ev in list)
+                {
+                    EventInfo copy = new EventInfo { Tag = ev.Tag, Text = ev.Text, Time = ev.Time, Key = ev.Key, Builtin = ev.Builtin, SourceLine = ev.SourceLine };
+                    if (copy.Time.Length > 0) timed.Add(copy);
+                    else untimed.Add(copy);
+                }
+            }
+            timed.Sort(delegate(EventInfo a, EventInfo b) { return string.CompareOrdinal(a.Time, b.Time); });
+            List<EventInfo> all = new List<EventInfo>();
+            all.AddRange(timed);
+            all.AddRange(untimed);
+            return all;
+        }
+
+        private void ShowUpcoming()
+        {
+            if (upcomingOpen) return;
+            upcomingOpen = true;
+            popup.Cursor = Cursors.Default;
+            if (popup.Visible) popup.Hide();
+            animState = AnimState.Hidden;
+            animT = 0.0;
+            try
+            {
+                List<UpcomingDay> list = new List<UpcomingDay>();
+                DateTime start = DateTime.Today;
+                for (int i = 0; i < 30; i++)
+                {
+                    DateTime d = start.AddDays(i);
+                    list.Add(new UpcomingDay { Date = d, Events = BuildDayEvents(d) });
+                }
+                using (UpcomingForm dlg = new UpcomingForm(scale, family, techFamily, list))
+                    dlg.ShowDialog();
+            }
+            catch { }
+            upcomingOpen = false;
         }
 
         private void AddBuiltin(string key, string text)
@@ -1470,10 +1848,15 @@ namespace ZijApp
                 tm = k.Substring(at + 1).Trim();
                 k = k.Substring(0, at).Trim();
             }
-            bool isH = false;
+            bool isH = false, isG = false;
             if (k.StartsWith("H:", StringComparison.OrdinalIgnoreCase))
             {
                 isH = true;
+                k = k.Substring(2).Trim();
+            }
+            else if (k.StartsWith("G:", StringComparison.OrdinalIgnoreCase))
+            {
+                isG = true;
                 k = k.Substring(2).Trim();
             }
             int slash = k.IndexOf('/');
@@ -1482,7 +1865,7 @@ namespace ZijApp
             if (!int.TryParse(k.Substring(0, slash).Trim(), out mm)) return null;
             if (!int.TryParse(k.Substring(slash + 1).Trim(), out dd)) return null;
             if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
-            return (isH ? "H:" : "") + mm + "/" + dd;
+            return (isH ? "H:" : (isG ? "G:" : "")) + mm + "/" + dd;
         }
 
         private static string NormalizeTime(string tm)
@@ -1561,6 +1944,7 @@ namespace ZijApp
                         if (baseKey == null) continue;
                         tm = NormalizeTime(tm);
                         bool isH = baseKey.StartsWith("H:");
+                        bool isG = baseKey.StartsWith("G:");
 
                         List<EventInfo> list;
                         if (!eventDict.TryGetValue(baseKey, out list))
@@ -1575,7 +1959,7 @@ namespace ZijApp
                             {
                                 list.Add(new EventInfo
                                 {
-                                    Tag = isH ? "قمری" : "شمسی",
+                                    Tag = isH ? "قمری" : (isG ? "میلادی" : "شمسی"),
                                     Text = t,
                                     Time = tm,
                                     Key = baseKey,
@@ -1649,24 +2033,25 @@ namespace ZijApp
                 try
                 {
                     File.WriteAllText(evFile,
-                        "# قالب: ماه/روز=متن مناسبت (شمسی)  |  H:ماه/روز=متن مناسبت (قمری)\r\n" +
-                        "# با ساعت: ماه/روز@HH:mm=متن  |  H:ماه/روز@HH:mm=متن\r\n" +
+                        "# قالب: ماه/روز=متن (شمسی)  |  H:ماه/روز=متن (قمری)  |  G:ماه/روز=متن (میلادی)\r\n" +
+                        "# با ساعت: ماه/روز@HH:mm=متن  |  H:ماه/روز@HH:mm=متن  |  G:ماه/روز@HH:mm=متن\r\n" +
                         "# مثال:\r\n" +
                         "# 4/10=تولد من\r\n" +
                         "# 4/10@18:30=تولد من (با ساعت)\r\n" +
-                        "# H:9/15=ولادت امام حسن مجتبی (ع)\r\n", Encoding.UTF8);
+                        "# H:9/15=ولادت امام حسن مجتبی (ع)\r\n" +
+                        "# G:12/25=کریسمس\r\n", Encoding.UTF8);
                 }
                 catch { }
             }
         }
 
-        private void AppendEvent(bool isHijri, int month, int day, bool hasTime, int hour, int minute, string text)
+        private void AppendEvent(int dateType, int month, int day, bool hasTime, int hour, int minute, string text)
         {
             try
             {
                 EnsureEventsTemplate();
                 string evFile = Path.Combine(localDir, "events.txt");
-                string line = (isHijri ? "H:" : "") + month + "/" + day +
+                string line = (dateType == 1 ? "H:" : (dateType == 2 ? "G:" : "")) + month + "/" + day +
                     (hasTime ? "@" + hour.ToString("00") + ":" + minute.ToString("00") : "") +
                     "=" + text.Replace("\r", " ").Replace("\n", " ").Trim();
                 File.AppendAllText(evFile, line + "\r\n", new UTF8Encoding(false));
@@ -1747,6 +2132,14 @@ namespace ZijApp
             }
 
             if (shield.Visible) Native.KeepTopMost(shield.Handle);
+
+            if (upcomingOpen)
+            {
+                if (popup.Visible) popup.Hide();
+                animState = AnimState.Hidden;
+                animT = 0.0;
+                return;
+            }
 
             if (tickCount % 4 == 0 && pt.X > screenBounds.Right - 480 && pt.Y > screenBounds.Bottom - 220)
             {
