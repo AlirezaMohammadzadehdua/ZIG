@@ -989,12 +989,12 @@ namespace ZijApp
             int rightX = S(30);
             int rightW = w - S(46);
             string line1 = FaWeek[(int)d.Date.DayOfWeek] + " " + PopupForm.FaNum(jd.ToString()) + " " + FaMonths[jm - 1] + " " + PopupForm.FaNum(jy.ToString());
-            Cyber.TextRtl(g, line1, fDay, diff == 0 ? Cyber.Cyan : Cyber.Text, new Rectangle(rightX, y + S(2), rightW, S(24)), false, false);
+            Cyber.StrRtl(g, line1, fDay, diff == 0 ? Cyber.Cyan : Cyber.Text, new RectangleF(rightX, y + S(2), rightW, S(24)), false, false);
             string line2 = "قمری: " + PopupForm.FaNum(hd.ToString()) + " " + HMonths[hm - 1] + " " + PopupForm.FaNum(hy.ToString());
-            Cyber.TextRtl(g, line2, fSub, Cyber.Lime, new Rectangle(rightX, y + S(26), rightW, S(20)), false, false);
+            Cyber.StrRtl(g, line2, fSub, Cyber.Lime, new RectangleF(rightX, y + S(26), rightW, S(20)), false, false);
 
             Cyber.StrLtr(g, d.Date.ToString("yyyy/MM/dd"), fMicro, Color.FromArgb(168, 152, 255), new RectangleF(S(30), y + S(24), S(110), S(18)), false);
-            Cyber.TextRtl(g, rel, fSub, diff == 0 ? Cyber.Magenta : Cyber.Amber, new Rectangle(S(30), y + S(4), S(110), S(20)), false, false);
+            Cyber.StrRtl(g, rel, fSub, diff == 0 ? Cyber.Magenta : Cyber.Amber, new RectangleF(S(30), y + S(4), S(110), S(20)), false, false);
 
             using (Pen div = new Pen(Cyber.A(Cyber.Cyan, 55), 1f * scale))
             {
@@ -1005,7 +1005,7 @@ namespace ZijApp
             int ry = y + S(56);
             if (d.Events.Count == 0)
             {
-                Cyber.TextRtl(g, "— مناسبت ثبت\u200cشده\u200cای نیست —", fNote, Cyber.Dim, new Rectangle(S(30), ry, w - S(60), S(22)), false, true);
+                Cyber.StrRtl(g, "— مناسبت ثبت\u200cشده\u200cای نیست —", fNote, Cyber.Dim, new RectangleF(S(30), ry, w - S(60), S(22)), false, true);
                 return;
             }
             foreach (EventInfo ev in d.Events)
@@ -1026,7 +1026,7 @@ namespace ZijApp
                     using (SolidBrush sb = new SolidBrush(Cyber.A(accent, 24))) g.FillPath(sb, bp);
                     using (Pen pn = new Pen(Cyber.A(accent, 210), 1f * scale)) g.DrawPath(pn, bp);
                 }
-                Cyber.TextRtl(g, ev.Tag, fTag, accent, new Rectangle(bx, by, badgeW, badgeH), true, false);
+                Cyber.StrRtl(g, ev.Tag, fTag, accent, new RectangleF(bx, by, badgeW, badgeH), true, false);
 
                 int textLeft = S(38);
                 if (ev.Time.Length > 0)
@@ -1038,12 +1038,12 @@ namespace ZijApp
                         using (SolidBrush sb = new SolidBrush(Color.FromArgb(220, 6, 12, 26))) g.FillPath(sb, cp);
                         using (Pen pn = new Pen(Cyber.A(Cyber.Cyan, 180), 1f * scale)) g.DrawPath(pn, cp);
                     }
-                    TextRenderer.DrawText(g, ev.Time, fChip, new Rectangle(cx, cy, chipW, chipH), Color.FromArgb(180, 252, 255), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                    Cyber.StrLtr(g, ev.Time, fChip, Color.FromArgb(180, 252, 255), new RectangleF(cx, cy, chipW, chipH), true);
                     textLeft = cx + chipW + S(8);
                 }
                 int tw = bx - S(10) - textLeft;
                 if (tw > 10)
-                    Cyber.TextRtl(g, ev.Text, fEvent, Cyber.Text, new Rectangle(textLeft, ry, tw, S(30)), false, true);
+                    Cyber.StrRtl(g, ev.Text, fEvent, Cyber.Text, new RectangleF(textLeft, ry, tw, S(30)), false, true);
                 ry += S(34);
             }
         }
