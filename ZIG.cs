@@ -39,16 +39,6 @@ namespace ZigApp
                     Directory.CreateDirectory(localDir);
                     File.Copy(exePath, installedExe, true);
 
-                    // انتقال events.txt از پوشه نسخه قدیمی (Zij) در صورت وجود
-                    try
-                    {
-                        string oldDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Zij");
-                        string oldEvents = Path.Combine(oldDir, "events.txt");
-                        string newEvents = Path.Combine(localDir, "events.txt");
-                        if (File.Exists(oldEvents) && !File.Exists(newEvents)) File.Copy(oldEvents, newEvents, true);
-                    }
-                    catch { }
-
                     string srcDir = Path.GetDirectoryName(exePath);
                     string srcEvents = Path.Combine(srcDir, "events.txt");
                     if (File.Exists(srcEvents))
@@ -73,7 +63,6 @@ namespace ZigApp
                         if (rk != null)
                         {
                             rk.SetValue("ZIG", "\"" + installedExe + "\" --startup");
-                            rk.DeleteValue("Zij", false);
                         }
                     }
 
@@ -608,7 +597,7 @@ namespace ZigApp
             }
 
             // micro header (tech font)
-            Cyber.StrLtr(g, "ZIJ//OS  v3.0", fMicroTech, Cyber.A(Cyber.Cyan, 170), new RectangleF(20 * scale, 12 * scale, 200 * scale, 16 * scale), false);
+            Cyber.StrLtr(g, "ZIG//OS  v3.0", fMicroTech, Cyber.A(Cyber.Cyan, 170), new RectangleF(20 * scale, 12 * scale, 200 * scale, 16 * scale), false);
             Cyber.StrLtr(g, "● LIVE", fMicroTech, Cyber.A(Cyber.Magenta, 100 + (int)(130 * pulse)), new RectangleF(w - 100 * scale, 12 * scale, 80 * scale, 16 * scale), true);
 
             // clock pill - tech font, latin digits
@@ -939,7 +928,7 @@ namespace ZigApp
             RectangleF bar = new RectangleF(24 * scale, 4 * scale, w - 48 * scale, 2.2f * scale);
             using (LinearGradientBrush lb = new LinearGradientBrush(bar, Cyber.Cyan, Cyber.Magenta, 0f)) g.FillRectangle(lb, bar);
 
-            Cyber.StrLtr(g, "ZIJ//OS  UPCOMING.SCAN", fMicro, Cyber.A(Cyber.Cyan, 165), new RectangleF(S(22), S(42), S(260), S(18)), false);
+            Cyber.StrLtr(g, "ZIG//OS  UPCOMING.SCAN", fMicro, Cyber.A(Cyber.Cyan, 165), new RectangleF(S(22), S(42), S(260), S(18)), false);
             Cyber.GlowRtl(g, "روزهای آینده", fTitle, Cyber.Magenta, new RectangleF(S(24), S(12), w - S(70), S(32)), false, 1.6f * scale, 50);
             Cyber.TextRtl(g, "روزهای آینده", fTitle, Color.FromArgb(250, 235, 250), new Rectangle(S(24), S(12), w - S(70), S(32)), false, false);
             string sub = "۳۰ روز آینده · شمسی، قمری و میلادی · " + PopupForm.FaNum(CountEvents().ToString()) + " مناسبت";
@@ -2107,7 +2096,6 @@ namespace ZigApp
                     if (rk != null)
                     {
                         rk.DeleteValue("ZIG", false);
-                        rk.DeleteValue("Zij", false);
                     }
                 }
             }
