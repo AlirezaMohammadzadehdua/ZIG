@@ -4,9 +4,9 @@
   <img src="icon_clean.png" alt="Zij" width="128">
 </p>
 
-**زیج** یک تقویم و ساعت فارسی برای نوار وظیفه (Tray) ویندوز ۱۱ است. با بردن نشانگر ماوس روی ساعت و تاریخ گوشه پایین-راست ویندوز، پاپ‌آپ زیج با تاریخ شمسی، تاریخ قمری، تاریخ میلادی، ساعت زنده و مناسبت‌های امروز باز می‌شود. از داخل همین پاپ‌آپ می‌توانید رویداد جدید (با تاریخ و ساعت دلخواه) ثبت کنید و رویدادهایی را که خودتان ثبت کرده‌اید حذف کنید. مناسبت‌های تقویمی (شمسی و قمری) ثابت‌اند و حذف نمی‌شوند.
+**زیج** یک تقویم و ساعت فارسی برای نوار وظیفه (Tray) ویندوز است. با بردن نشانگر ماوس روی ساعت و تاریخ گوشه پایین-راست ویندوز، پاپ‌آپ زیج با تاریخ شمسی، تاریخ قمری، تاریخ میلادی، ساعت زنده و مناسبت‌های امروز باز می‌شود. از داخل همین پاپ‌آپ می‌توانید رویداد جدید (با تاریخ و ساعت دلخواه) ثبت کنید و رویدادهایی را که خودتان ثبت کرده‌اید حذف کنید. مناسبت‌های تقویمی (شمسی و قمری) ثابت‌اند و حذف نمی‌شوند.
 
-**Zij** is a Persian (Jalali) + Hijri tray calendar and clock for Windows 11. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event with a date and an optional time, and delete the events you added yourself, right from the popup. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`.
+**Zij** is a Persian (Jalali) + Hijri tray calendar and clock for Windows. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event with a date and an optional time, and delete the events you added yourself, right from the popup. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`.
 
 ---
 
@@ -22,7 +22,7 @@
 - در `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` با نام `Zij` برای اجرای خودکار با ویندوز ثبت می‌شود،
 - نسخه نصب‌شده را با سوییچ `--startup` اجرا می‌کند و خودش می‌بندد.
 
-> نیازمندی: ویندوز ۱۰/۱۱ با .NET Framework 4.x (به‌صورت پیش‌فرض نصب است). هیچ نصب اضافه‌ای لازم نیست.
+> نیازمندی: ویندوز با .NET Framework 4.x (به‌صورت پیش‌فرض نصب است). هیچ نصب اضافه‌ای لازم نیست.
 
 ---
 
