@@ -13,7 +13,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace ZijApp
+namespace ZigApp
 {
     static class Program
     {
@@ -28,8 +28,8 @@ namespace ZijApp
             Application.SetCompatibleTextRenderingDefault(false);
 
             string exePath = Assembly.GetExecutingAssembly().Location;
-            string localDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Zij");
-            string installedExe = Path.Combine(localDir, "Zij.exe");
+            string localDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZIG");
+            string installedExe = Path.Combine(localDir, "ZIG.exe");
 
             // نصب خودکار در LocalAppData و ثبت در Startup در اولین اجرا
             if (!string.Equals(exePath, installedExe, StringComparison.OrdinalIgnoreCase))
@@ -38,6 +38,16 @@ namespace ZijApp
                 {
                     Directory.CreateDirectory(localDir);
                     File.Copy(exePath, installedExe, true);
+
+                    // انتقال events.txt از پوشه نسخه قدیمی (Zij) در صورت وجود
+                    try
+                    {
+                        string oldDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Zij");
+                        string oldEvents = Path.Combine(oldDir, "events.txt");
+                        string newEvents = Path.Combine(localDir, "events.txt");
+                        if (File.Exists(oldEvents) && !File.Exists(newEvents)) File.Copy(oldEvents, newEvents, true);
+                    }
+                    catch { }
 
                     string srcDir = Path.GetDirectoryName(exePath);
                     string srcEvents = Path.Combine(srcDir, "events.txt");
@@ -61,7 +71,10 @@ namespace ZijApp
                     using (RegistryKey rk = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
                     {
                         if (rk != null)
-                            rk.SetValue("Zij", "\"" + installedExe + "\" --startup");
+                        {
+                            rk.SetValue("ZIG", "\"" + installedExe + "\" --startup");
+                            rk.DeleteValue("Zij", false);
+                        }
                     }
 
                     ProcessStartInfo psi = new ProcessStartInfo(installedExe, "--startup");
@@ -74,7 +87,7 @@ namespace ZijApp
             }
 
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, "ZijApp_SingleInstance_Mutex", out createdNew))
+            using (Mutex mutex = new Mutex(true, "ZigApp_SingleInstance_Mutex", out createdNew))
             {
                 if (!createdNew) return;
                 Application.Run(new TrayAppContext(localDir));
@@ -300,8 +313,8 @@ namespace ZijApp
         private FontFamily family;
         private FontFamily techFamily;
         private Font fMicro, fMicroTech, fClock, fTitle, fHijri, fMetaTech, fSec, fEvent, fBadge, fMore, fBtn, fChip, fLink;
-        private const string RepoUrl = "https://github.com/AlirezaMohammadzadehdua/Zij";
-        private const string RepoLabel = "github.com/AlirezaMohammadzadehdua/Zij";
+        private const string RepoUrl = "https://github.com/AlirezaMohammadzadehdua/ZIG";
+        private const string RepoLabel = "github.com/AlirezaMohammadzadehdua/ZIG";
 
         private string jDateStr = "";
         private string hDateStr = "";
@@ -1588,7 +1601,7 @@ namespace ZijApp
             // error + path hint
             if (errorMsg.Length > 0)
                 Cyber.TextRtl(g, errorMsg, fErr, Color.FromArgb(255, 70, 160), new Rectangle(P(24), P(314), w - P(48), P(20)), false, false);
-            Cyber.StrLtr(g, "-> %LOCALAPPDATA%\\Zij\\events.txt", fNote, Cyber.A(Cyber.Cyan, 105), new RectangleF(P(24), P(340), w - P(48), P(18)), false);
+            Cyber.StrLtr(g, "-> %LOCALAPPDATA%\\ZIG\\events.txt", fNote, Cyber.A(Cyber.Cyan, 105), new RectangleF(P(24), P(340), w - P(48), P(18)), false);
         }
     }
 
@@ -1756,7 +1769,7 @@ namespace ZijApp
 
             notify = new NotifyIcon();
             notify.Icon = appIcon;
-            notify.Text = "زیج | تقویم و ساعت فارسی";
+            notify.Text = "زیگ | تقویم و ساعت فارسی";
             notify.ContextMenuStrip = menu;
             notify.Visible = true;
 
@@ -2066,7 +2079,7 @@ namespace ZijApp
                 using (RegistryKey rk = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false))
                 {
                     if (rk == null) return false;
-                    object val = rk.GetValue("Zij");
+                    object val = rk.GetValue("ZIG");
                     return val != null && val.ToString().Length > 0;
                 }
             }
@@ -2079,7 +2092,7 @@ namespace ZijApp
             {
                 using (RegistryKey rk = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
                 {
-                    if (rk != null) rk.SetValue("Zij", "\"" + installedExe + "\" --startup");
+                    if (rk != null) rk.SetValue("ZIG", "\"" + installedExe + "\" --startup");
                 }
             }
             catch { }
@@ -2091,7 +2104,11 @@ namespace ZijApp
             {
                 using (RegistryKey rk = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
                 {
-                    if (rk != null) rk.DeleteValue("Zij", false);
+                    if (rk != null)
+                    {
+                        rk.DeleteValue("ZIG", false);
+                        rk.DeleteValue("Zij", false);
+                    }
                 }
             }
             catch { }
