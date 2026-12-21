@@ -8,8 +8,6 @@
 
 **Zij** is a Persian (Jalali) + Hijri tray calendar and clock for Windows 11. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event with a date and an optional time, and delete the events you added yourself, right from the popup. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`.
 
-ساخته شده توسط **علیرضا محمدزاده** — Made by **Alireza Mohammadzadeh**.
-
 ---
 
 ## ✨ ویژگی‌ها / Features
