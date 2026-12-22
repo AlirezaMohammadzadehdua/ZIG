@@ -973,11 +973,16 @@ namespace ZigApp
         private float scale;
         private Font fTitle, fMicro, fDay, fSub, fTag, fEvent, fNote, fChip;
         private List<UpcomingDay> days = new List<UpcomingDay>();
+        private List<UpcomingDay> allDays = new List<UpcomingDay>();
         private Rectangle closeRect;
         private Rectangle bodyRect;
         private bool closeHover = false;
         private int scrollY = 0;
         private int contentH = 0;
+        private Panel searchHost;
+        private TextBox txtSearch;
+        private string query = "";
+        private bool searchFocus = false;
 
         private static readonly string[] FaWeek = { "یکشنبه", "دوشنبه", "سه\u200cشنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه" };
         private static readonly string[] FaMonths = { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
@@ -989,6 +994,7 @@ namespace ZigApp
         {
             scale = dpiScale;
             days = list;
+            allDays = list;
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             FormBorderStyle = FormBorderStyle.None;
@@ -1011,9 +1017,80 @@ namespace ZigApp
             fNote = new Font(family, 10f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
             fChip = new Font(techFamily, 11f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
 
+            // search box
+            searchHost = new Panel();
+            searchHost.BackColor = Color.FromArgb(8, 13, 28);
+            searchHost.Location = new Point(S(24), S(58));
+            searchHost.Size = new Size(S(196), S(30));
+            searchHost.Padding = new Padding(S(10), S(7), S(10), S(5));
+            txtSearch = new TextBox();
+            txtSearch.BorderStyle = BorderStyle.None;
+            txtSearch.BackColor = Color.FromArgb(8, 13, 28);
+            txtSearch.ForeColor = Cyber.Text;
+            txtSearch.Font = new Font(family, 12f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            txtSearch.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            txtSearch.Dock = DockStyle.Fill;
+            txtSearch.MaxLength = 80;
+            searchHost.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Color bc = searchFocus ? Cyber.Magenta : Cyber.A(Cyber.Cyan, 180);
+                using (Pen p = new Pen(Cyber.A(bc, 40), 4 * scale)) pe.Graphics.DrawRectangle(p, 1f, 1f, searchHost.Width - 3f, searchHost.Height - 3f);
+                using (Pen p2 = new Pen(bc, 1.4f * scale)) pe.Graphics.DrawRectangle(p2, 0.7f, 0.7f, searchHost.Width - 1.4f, searchHost.Height - 1.4f);
+                if (txtSearch.Text.Length == 0 && !searchFocus)
+                {
+                    Cyber.TextRtl(pe.Graphics, "جست\u200cوجو در مناسبت\u200cها…", txtSearch.Font, Cyber.Dim, new Rectangle(S(8), 0, searchHost.Width - S(14), searchHost.Height), false, true);
+                }
+            };
+            txtSearch.Enter += delegate { searchFocus = true; searchHost.Invalidate(); };
+            txtSearch.Leave += delegate { searchFocus = false; searchHost.Invalidate(); };
+            txtSearch.TextChanged += delegate
+            {
+                query = txtSearch.Text.Trim();
+                ApplyFilter();
+                searchHost.Invalidate();
+            };
+            searchHost.Controls.Add(txtSearch);
+            Controls.Add(searchHost);
+
             closeRect = new Rectangle(S(20), S(18), S(30), S(30));
             bodyRect = new Rectangle(S(16), S(96), w - S(32), h - S(96) - S(58));
             contentH = Measure();
+        }
+
+        // Normalize Persian/Arabic letters so search ignores ي/ی and ك/ک differences
+        private static string NormFa(string s)
+        {
+            if (s == null) return "";
+            return s.Replace('ي', 'ی').Replace('ك', 'ک').Replace('\u0640', ' ').Replace("\u200c", " ");
+        }
+
+        private void ApplyFilter()
+        {
+            if (query.Length == 0)
+            {
+                days = allDays;
+            }
+            else
+            {
+                string q = NormFa(query);
+                List<UpcomingDay> view = new List<UpcomingDay>();
+                foreach (UpcomingDay d in allDays)
+                {
+                    List<EventInfo> hits = new List<EventInfo>();
+                    foreach (EventInfo ev in d.Events)
+                    {
+                        if (NormFa(ev.Text).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            ev.Tag.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                            hits.Add(ev);
+                    }
+                    if (hits.Count > 0) view.Add(new UpcomingDay { Date = d.Date, Events = hits });
+                }
+                days = view;
+            }
+            scrollY = 0;
+            contentH = Measure();
+            Invalidate();
         }
 
         private int Measure()
@@ -1070,8 +1147,13 @@ namespace ZigApp
             Cyber.StrLtr(g, "ZIG//OS  UPCOMING.SCAN", fMicro, Cyber.A(Cyber.Cyan, 165), new RectangleF(S(22), S(42), S(260), S(18)), false);
             Cyber.GlowRtl(g, "روزهای آینده", fTitle, Cyber.Magenta, new RectangleF(S(24), S(12), w - S(70), S(32)), false, 1.6f * scale, 50);
             Cyber.TextRtl(g, "روزهای آینده", fTitle, Color.FromArgb(250, 235, 250), new Rectangle(S(24), S(12), w - S(70), S(32)), false, false);
-            string sub = "۳۰ روز آینده · شمسی، قمری و میلادی · " + PopupForm.FaNum(CountEvents().ToString()) + " مناسبت";
-            Cyber.TextRtl(g, sub, fSub, Cyber.A(Cyber.Lime, 210), new Rectangle(S(24), S(64), w - S(50), S(22)), false, true);
+            string sub = query.Length > 0
+                ? "جست\u200cوجو · " + PopupForm.FaNum(CountEvents().ToString()) + " نتیجه"
+                : "۳۰ روز آینده · شمسی، قمری و میلادی · " + PopupForm.FaNum(CountEvents().ToString()) + " مناسبت";
+            int subX = S(232);
+            int subW = w - S(50) - subX;
+            if (subW > S(80))
+                Cyber.TextRtl(g, sub, fSub, Cyber.A(Cyber.Lime, 210), new Rectangle(subX, S(62), subW, S(22)), false, true);
 
             using (GraphicsPath cp = Cyber.Chamfer(new RectangleF(closeRect.X, closeRect.Y, closeRect.Width, closeRect.Height), 6 * scale))
             {
@@ -1098,6 +1180,10 @@ namespace ZigApp
                 y += S(56);
                 y += d.Events.Count == 0 ? S(24) : d.Events.Count * S(34);
                 y += S(8);
+            }
+            if (days.Count == 0)
+            {
+                Cyber.StrRtl(g, "— مناسبت\u200cای با این متن پیدا نشد —", fNote, Cyber.Dim, new RectangleF(bodyRect.X, bodyRect.Y + S(20), bodyRect.Width, S(24)), true, true);
             }
 
             g.ResetTransform();
@@ -1248,6 +1334,7 @@ namespace ZigApp
             base.OnShown(e);
             try { Native.SetForegroundWindow(this.Handle); } catch { }
             Activate();
+            try { txtSearch.Focus(); } catch { }
         }
     }
 
