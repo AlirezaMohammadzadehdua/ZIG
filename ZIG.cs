@@ -287,6 +287,7 @@ namespace ZigApp
         public string Time = "";
         public string Key = "";
         public bool Builtin = false;
+        public bool Holiday = false;
         public string SourceLine = "";
     }
 
@@ -490,7 +491,7 @@ namespace ZigApp
                 {
                     foreach (EventInfo ev in list)
                     {
-                        EventInfo copy = new EventInfo { Tag = ev.Tag, Text = ev.Text, Time = ev.Time, Key = ev.Key, Builtin = ev.Builtin, SourceLine = ev.SourceLine };
+                        EventInfo copy = new EventInfo { Tag = ev.Tag, Text = ev.Text, Time = ev.Time, Key = ev.Key, Builtin = ev.Builtin, Holiday = ev.Holiday, SourceLine = ev.SourceLine };
                         if (copy.Time.Length > 0) timed.Add(copy);
                         else untimed.Add(copy);
                     }
@@ -811,6 +812,19 @@ namespace ZigApp
                         using (Pen bpen = new Pen(Cyber.A(accent, 220), 1.2f * scale)) g.DrawPath(bpen, bp);
                     }
                     Cyber.TextRtl(g, ev.Tag, fBadge, accent, new Rectangle(bx, by, badgeW, badgeH), true, false);
+                    int tagLeft = bx;
+                    if (ev.Holiday)
+                    {
+                        int hbW = S(46), hbH = badgeH;
+                        int hbx = bx - S(6) - hbW;
+                        using (GraphicsPath hp = Cyber.Chamfer(new RectangleF(hbx, by, hbW, hbH), 6 * scale))
+                        {
+                            using (SolidBrush sb = new SolidBrush(Cyber.A(Cyber.Magenta, 46))) g.FillPath(sb, hp);
+                            using (Pen hpen = new Pen(Cyber.A(Cyber.Magenta, 230), 1.2f * scale)) g.DrawPath(hpen, hp);
+                        }
+                        Cyber.TextRtl(g, "تعطیل", fBadge, Cyber.Magenta, new Rectangle(hbx, by, hbW, hbH), true, false);
+                        tagLeft = hbx;
+                    }
 
                     // delete button (far left) - only for user-added events; built-in calendar events are fixed
                     bool canDelete = !ev.Builtin;
@@ -862,7 +876,7 @@ namespace ZigApp
                         DrawTech(g, ev.Time, fChip, Cyber.Cyan, Color.FromArgb(180, 252, 255), new Rectangle(cx, cy, chipW, chipH), 45, 1.2f * scale);
                         textLeft = cx + chipW + S(8);
                     }
-                    int txW = bx - S(10) - textLeft;
+                    int txW = tagLeft - S(10) - textLeft;
                     if (txW > 10)
                         Cyber.TextRtl(g, ev.Text, fEvent, Cyber.Text, new Rectangle(textLeft, rowY, txW, rowH), false, true);
                     rowY += rowH;
@@ -1153,6 +1167,19 @@ namespace ZigApp
                     using (Pen pn = new Pen(Cyber.A(accent, 210), 1f * scale)) g.DrawPath(pn, bp);
                 }
                 Cyber.StrRtl(g, ev.Tag, fTag, accent, new RectangleF(bx, by, badgeW, badgeH), true, false);
+                int tagLeft = bx;
+                if (ev.Holiday)
+                {
+                    int hbW = S(42), hbH = badgeH;
+                    int hbx = bx - S(5) - hbW;
+                    using (GraphicsPath hp = Cyber.Chamfer(new RectangleF(hbx, by, hbW, hbH), 6 * scale))
+                    {
+                        using (SolidBrush sb = new SolidBrush(Cyber.A(Cyber.Magenta, 40))) g.FillPath(sb, hp);
+                        using (Pen hpen = new Pen(Cyber.A(Cyber.Magenta, 220), 1f * scale)) g.DrawPath(hpen, hp);
+                    }
+                    Cyber.StrRtl(g, "تعطیل", fTag, Cyber.Magenta, new RectangleF(hbx, by, hbW, hbH), true, false);
+                    tagLeft = hbx;
+                }
 
                 int textLeft = S(38);
                 if (ev.Time.Length > 0)
@@ -1167,7 +1194,7 @@ namespace ZigApp
                     Cyber.StrLtr(g, ev.Time, fChip, Color.FromArgb(180, 252, 255), new RectangleF(cx, cy, chipW, chipH), true);
                     textLeft = cx + chipW + S(8);
                 }
-                int tw = bx - S(10) - textLeft;
+                int tw = tagLeft - S(10) - textLeft;
                 if (tw > 10)
                     Cyber.StrRtl(g, ev.Text, fEvent, Cyber.Text, new RectangleF(textLeft, ry, tw, S(30)), false, true);
                 ry += S(34);
@@ -1944,7 +1971,7 @@ namespace ZigApp
                 if (!eventDict.TryGetValue(k, out list)) continue;
                 foreach (EventInfo ev in list)
                 {
-                    EventInfo copy = new EventInfo { Tag = ev.Tag, Text = ev.Text, Time = ev.Time, Key = ev.Key, Builtin = ev.Builtin, SourceLine = ev.SourceLine };
+                    EventInfo copy = new EventInfo { Tag = ev.Tag, Text = ev.Text, Time = ev.Time, Key = ev.Key, Builtin = ev.Builtin, Holiday = ev.Holiday, SourceLine = ev.SourceLine };
                     if (copy.Time.Length > 0) timed.Add(copy);
                     else untimed.Add(copy);
                 }
@@ -1994,8 +2021,21 @@ namespace ZigApp
                 Text = text,
                 Time = "",
                 Key = key,
-                Builtin = true
+                Builtin = true,
+                Holiday = IsHolidayKey(key)
             });
+        }
+
+        // Official public holidays of Iran (fixed dates + lunar dates)
+        private static readonly string[] HolidayKeys = {
+            "1/1", "1/2", "1/3", "1/4", "1/12", "1/13", "3/14", "3/15", "11/22", "12/29",
+            "H:1/9", "H:1/10", "H:2/20", "H:2/28", "H:2/30", "H:3/8", "H:3/17", "H:6/3",
+            "H:7/13", "H:7/27", "H:8/15", "H:9/21", "H:10/1", "H:10/25", "H:12/10", "H:12/18"
+        };
+
+        private static bool IsHolidayKey(string key)
+        {
+            return Array.IndexOf(HolidayKeys, key) >= 0;
         }
 
         private static string NormalizeKey(string rawKey, out string tm)
@@ -2044,6 +2084,9 @@ namespace ZigApp
             eventDict.Clear();
 
             AddBuiltin("1/1", "عید نوروز و آغاز سال نو");
+            AddBuiltin("1/2", "تعطیل رسمی نوروز");
+            AddBuiltin("1/3", "تعطیل رسمی نوروز");
+            AddBuiltin("1/4", "تعطیل رسمی نوروز");
             AddBuiltin("1/12", "روز جمهوری اسلامی");
             AddBuiltin("1/13", "روز طبیعت (سیزده\u200cبدر)");
             AddBuiltin("2/25", "روز بزرگداشت حکیم فردوسی");
