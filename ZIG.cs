@@ -393,6 +393,14 @@ namespace ZigApp
             }
         }
 
+        public static bool IsLastDayOfMonth(DateTime d)
+        {
+            int y1, m1, d1, y2, m2, d2;
+            GetDate(d.Date, out y1, out m1, out d1);
+            GetDate(d.Date.AddDays(1), out y2, out m2, out d2);
+            return y1 != y2 || m1 != m2;
+        }
+
         public static int GetMonthLength(int year, int month)
         {
             int idx = (year - FirstYear) * 12 + (month - 1);
@@ -512,7 +520,12 @@ namespace ZigApp
             events.Clear();
             List<EventInfo> timed = new List<EventInfo>();
             List<EventInfo> untimed = new List<EventInfo>();
-            string[] keys = { "H:" + hm + "/" + hd, jm + "/" + jd, "G:" + gm + "/" + gd };
+            List<string> keys = new List<string>();
+            keys.Add("H:" + hm + "/" + hd);
+            // شهادت امام رضا (ع) = آخر ماه صفر (۲۹ یا ۳۰)
+            if (hm == 2 && hd >= 29 && IranHijri.IsLastDayOfMonth(now.Date)) keys.Add("H:2/30");
+            keys.Add(jm + "/" + jd);
+            keys.Add("G:" + gm + "/" + gd);
             foreach (string k in keys)
             {
                 List<EventInfo> list;
@@ -1311,18 +1324,14 @@ namespace ZigApp
             Cyber.StrLtr(g, d.Date.ToString("yyyy/MM/dd"), fMicro, Color.FromArgb(168, 152, 255), new RectangleF(S(30), y + S(24), S(110), S(18)), false);
             Cyber.StrRtl(g, rel, fSub, diff == 0 ? Cyber.Magenta : Cyber.Amber, new RectangleF(S(30), y + S(4), S(110), S(20)), false, false);
 
-            using (Pen div = new Pen(Cyber.A(Cyber.Cyan, 55), 1f * scale))
-            {
-                div.DashPattern = new float[] { 4f, 3f };
-                g.DrawLine(div, S(24), y + S(52), w - S(24), y + S(52));
-            }
-
             int ry = y + S(56);
             if (d.Events.Count == 0)
             {
                 Cyber.StrRtl(g, "— مناسبت ثبت\u200cشده\u200cای نیست —", fNote, Cyber.Dim, new RectangleF(S(30), ry, w - S(60), S(22)), false, true);
-                return;
+                ry += S(24);
             }
+            else
+            {
             foreach (EventInfo ev in d.Events)
             {
                 bool isH = ev.Tag == "قمری";
@@ -1401,6 +1410,13 @@ namespace ZigApp
                 if (tw > 10)
                     Cyber.StrRtl(g, ev.Text, fEvent, Cyber.Text, new RectangleF(textLeft, ry, tw, S(30)), false, true);
                 ry += S(34);
+            }
+            }
+            // dashed divider closes the day block, below its events
+            using (Pen div = new Pen(Cyber.A(Cyber.Cyan, 55), 1f * scale))
+            {
+                div.DashPattern = new float[] { 4f, 3f };
+                g.DrawLine(div, S(24), ry + S(2), w - S(24), ry + S(2));
             }
         }
 
@@ -2205,7 +2221,12 @@ namespace ZigApp
             int jm = fa.GetMonth(date), jd = fa.GetDayOfMonth(date);
             int hyIgnored, hm, hd;
             IranHijri.GetDate(date, out hyIgnored, out hm, out hd);
-            string[] keys = { "H:" + hm + "/" + hd, jm + "/" + jd, "G:" + date.Month + "/" + date.Day };
+            List<string> keys = new List<string>();
+            keys.Add("H:" + hm + "/" + hd);
+            // شهادت امام رضا (ع) = آخر ماه صفر (۲۹ یا ۳۰)
+            if (hm == 2 && hd >= 29 && IranHijri.IsLastDayOfMonth(date)) keys.Add("H:2/30");
+            keys.Add(jm + "/" + jd);
+            keys.Add("G:" + date.Month + "/" + date.Day);
             List<EventInfo> timed = new List<EventInfo>();
             List<EventInfo> untimed = new List<EventInfo>();
             foreach (string k in keys)
@@ -2288,7 +2309,7 @@ namespace ZigApp
         private static readonly string[] HolidayKeys = {
             "1/1", "1/2", "1/3", "1/4", "1/12", "1/13", "3/14", "3/15", "11/22", "12/29",
             "H:1/9", "H:1/10", "H:2/20", "H:2/28", "H:2/30", "H:3/8", "H:3/17", "H:6/3",
-            "H:7/13", "H:7/27", "H:8/15", "H:9/21", "H:10/1", "H:10/25", "H:12/10", "H:12/18"
+            "H:7/13", "H:7/27", "H:8/15", "H:9/21", "H:10/1", "H:10/2", "H:10/25", "H:12/10", "H:12/18"
         };
 
         private static bool IsHolidayKey(string key)
@@ -2376,6 +2397,7 @@ namespace ZigApp
             AddBuiltin("H:9/15", "ولادت امام حسن مجتبی (ع)");
             AddBuiltin("H:9/21", "شهادت امام علی (ع)");
             AddBuiltin("H:10/1", "عید سعید فطر");
+            AddBuiltin("H:10/2", "عید سعید فطر (روز دوم)");
             AddBuiltin("H:10/25", "شهادت امام جعفر صادق (ع)");
             AddBuiltin("H:11/11", "ولادت امام رضا (ع)");
             AddBuiltin("H:12/9", "روز عرفه");
