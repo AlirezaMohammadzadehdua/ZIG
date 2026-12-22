@@ -1004,15 +1004,16 @@ namespace ZigApp
             int preX = linkRect.X;
             int heartX = preX + fpSize.Width + fGap;
             int brandX = heartX + fHeart + fGap;
-            int brandW = Math.Max(0, linkRect.Right - brandX);
+            Size brandSize = TextRenderer.MeasureText(g, RepoLabel, fLink, new Size(int.MaxValue, linkRect.Height), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            int brandW = brandSize.Width;
             TextFormatFlags fFlags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
             TextRenderer.DrawText(g, footerPre, fLink, new Rectangle(preX, linkRect.Y, fpSize.Width, linkRect.Height), linkHover ? Color.White : Cyber.Dim, fFlags);
             RectangleF heartRect = new RectangleF(heartX, linkRect.Y + (linkRect.Height - fHeartH) / 2f, fHeart, fHeartH);
             DrawHeart(g, heartRect, linkHover ? Color.FromArgb(255, 130, 195) : Cyber.Magenta);
             Color lc = linkHover ? Color.White : Color.FromArgb(190, 252, 255);
-            TextRenderer.DrawText(g, RepoLabel, fLink, new Rectangle(brandX, linkRect.Y, brandW, linkRect.Height), lc, fFlags);
+            TextRenderer.DrawText(g, RepoLabel, fLink, new Rectangle(brandX, linkRect.Y, Math.Max(0, brandW), linkRect.Height), lc, fFlags);
             using (Pen ul = new Pen(Cyber.A(linkHover ? Color.White : Cyber.Cyan, linkHover ? 255 : 190), 1.2f * scale))
-                g.DrawLine(ul, linkRect.X, linkRect.Bottom - S(2), linkRect.Right, linkRect.Bottom - S(2));
+                g.DrawLine(ul, linkRect.X, linkRect.Bottom - S(2), brandX + brandW, linkRect.Bottom - S(2));
         }
     }
 
