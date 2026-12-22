@@ -1625,6 +1625,9 @@ namespace ZigApp
         private bool upcomingOpen = false;
         private DateTime panelOpenTime = DateTime.MinValue;
         private string lastMinute = "";
+        private string reminderMinute = "";
+        private string reminderDay = "";
+        private HashSet<string> firedReminders = new HashSet<string>();
         private int tickCount = 0;
 
         public TrayAppContext(string dir)
@@ -2102,11 +2105,39 @@ namespace ZigApp
             catch { }
         }
 
+        private void CheckReminders(DateTime now)
+        {
+            string day = now.ToString("yyyy-MM-dd");
+            if (day != reminderDay)
+            {
+                reminderDay = day;
+                firedReminders.Clear();
+            }
+            string hm = now.ToString("HH:mm");
+            foreach (EventInfo ev in BuildDayEvents(now))
+            {
+                if (ev.Time != hm) continue;
+                string id = day + "|" + ev.Key + "@" + ev.Time + "=" + ev.Text;
+                if (firedReminders.Contains(id)) continue;
+                firedReminders.Add(id);
+                string body = ev.Text;
+                if (body.Length > 240) body = body.Substring(0, 237) + "...";
+                try { notify.ShowBalloonTip(10000, "زیگ | یادآور", body, ToolTipIcon.Info); } catch { }
+            }
+        }
+
         private void Timer_Tick(object sender, EventArgs e)
         {
             tickCount++;
             Point pt = Cursor.Position;
             DateTime now = DateTime.Now;
+
+            string curMinute = now.ToString("HH:mm");
+            if (curMinute != reminderMinute)
+            {
+                reminderMinute = curMinute;
+                CheckReminders(now);
+            }
 
             // اگر کاربر روی ساعت کلیک کرده و پنل ویندوز بازه، سپر مخفی بمونه
             if (panelOpen)
