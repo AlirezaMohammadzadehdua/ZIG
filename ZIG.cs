@@ -1249,7 +1249,7 @@ namespace ZigApp
             RectangleF bar = new RectangleF(24 * scale, 4 * scale, w - 48 * scale, 2.2f * scale);
             using (LinearGradientBrush lb = new LinearGradientBrush(bar, Cyber.Cyan, Cyber.Magenta, 0f)) g.FillRectangle(lb, bar);
 
-            Cyber.StrLtr(g, "ZIG//OS  UPCOMING.SCAN", fMicro, Cyber.A(Cyber.Cyan, 165), new RectangleF(S(22), S(42), S(260), S(18)), false);
+            Cyber.StrLtr(g, "ZIG//OS  UPCOMING.SCAN", fMicro, Cyber.A(Cyber.Cyan, 165), new RectangleF(S(58), S(42), S(260), S(18)), false);
             Cyber.GlowRtl(g, "روزهای آینده", fTitle, Cyber.Magenta, new RectangleF(S(24), S(12), w - S(70), S(32)), false, 1.6f * scale, 50);
             Cyber.TextRtl(g, "روزهای آینده", fTitle, Color.FromArgb(250, 235, 250), new Rectangle(S(24), S(12), w - S(70), S(32)), false, false);
             string sub = query.Length > 0
