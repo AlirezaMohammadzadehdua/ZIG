@@ -595,11 +595,17 @@ namespace ZigApp
 
         private void DrawHeart(Graphics g, RectangleF r, Color c)
         {
+            // clean symmetric heart: two round lobes on top, one tip at the bottom
             float w = r.Width, h = r.Height;
+            float cx = r.X + w * 0.5f, top = r.Y, bot = r.Y + h;
+            float ly = r.Y + h * 0.30f, ny = r.Y + h * 0.26f;
             using (GraphicsPath p = new GraphicsPath())
             {
-                p.AddBezier(r.X, r.Y + h * 0.32f, r.X, r.Y, r.X + w * 0.5f, r.Y, r.X + w * 0.5f, r.Y + h * 0.25f);
-                p.AddBezier(r.X + w * 0.5f, r.Y, r.X + w, r.Y, r.X + w, r.Y + h * 0.32f, r.X + w * 0.5f, r.Y + h);
+                p.StartFigure();
+                p.AddBezier(cx, bot, cx - w * 0.40f, bot - h * 0.16f, r.X, r.Y + h * 0.56f, r.X, ly);
+                p.AddBezier(r.X, ly, r.X, r.Y + h * 0.04f, cx - w * 0.26f, r.Y - h * 0.02f, cx, ny);
+                p.AddBezier(cx, ny, cx + w * 0.26f, r.Y - h * 0.02f, r.X + w, r.Y + h * 0.04f, r.X + w, ly);
+                p.AddBezier(r.X + w, ly, r.X + w, r.Y + h * 0.56f, cx + w * 0.40f, bot - h * 0.16f, cx, bot);
                 p.CloseFigure();
                 using (SolidBrush b = new SolidBrush(c)) g.FillPath(b, p);
             }
