@@ -983,6 +983,14 @@ namespace ZigApp
         private TextBox txtSearch;
         private string query = "";
         private bool searchFocus = false;
+        private List<Rectangle> delRects = new List<Rectangle>();
+        private List<EventInfo> delEvents = new List<EventInfo>();
+        private List<Rectangle> editRects = new List<Rectangle>();
+        private List<EventInfo> editEvents = new List<EventInfo>();
+        private Rectangle hoverDelRect = Rectangle.Empty;
+        private Rectangle hoverEditRect = Rectangle.Empty;
+        public event EventHandler<EventEventArgs> DeleteEventClicked;
+        public event EventHandler<EventEventArgs> EditEventClicked;
 
         private static readonly string[] FaWeek = { "یکشنبه", "دوشنبه", "سه\u200cشنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه" };
         private static readonly string[] FaMonths = { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
@@ -1093,6 +1101,26 @@ namespace ZigApp
             Invalidate();
         }
 
+        public void Reload(List<UpcomingDay> list)
+        {
+            allDays = list;
+            ApplyFilter();
+        }
+
+        private void DrawPencil(Graphics g, Rectangle r, Color c)
+        {
+            float cx = r.X + r.Width / 2f;
+            float cy = r.Y + r.Height / 2f;
+            float u = r.Width * 0.19f;
+            using (Pen p = new Pen(c, Math.Max(1.6f, 2f * scale)))
+            {
+                p.StartCap = LineCap.Round;
+                p.EndCap = LineCap.Round;
+                g.DrawLine(p, cx - u * 0.75f, cy + u * 0.75f, cx + u * 1.05f, cy - u * 1.05f);
+                g.DrawLine(p, cx - u * 1.35f, cy + u * 1.35f, cx - u * 0.55f, cy + u * 0.95f);
+            }
+        }
+
         private int Measure()
         {
             int yy = 0;
@@ -1172,6 +1200,11 @@ namespace ZigApp
             g.SetClip(bodyRect, CombineMode.Intersect);
             g.TranslateTransform(0, -scrollY);
 
+            delRects.Clear();
+            delEvents.Clear();
+            editRects.Clear();
+            editEvents.Clear();
+
             DateTime today = DateTime.Today;
             int y = bodyRect.Y + S(6);
             foreach (UpcomingDay d in days)
@@ -1200,7 +1233,7 @@ namespace ZigApp
                     g.FillRectangle(sb, S(19), thumbY, S(3), thumbH);
             }
 
-            Cyber.TextRtl(g, "برای ثبت یا حذف رویداد، از پاپ\u200cآپ ساعت استفاده کنید", fNote, Cyber.Dim, new Rectangle(S(24), h - S(40), w - S(48), S(22)), false, true);
+            Cyber.TextRtl(g, "ثبت رویداد جدید از پاپ\u200cآپ ساعت · رویدادهای خودتان را اینجا ویرایش یا حذف کنید", fNote, Cyber.Dim, new Rectangle(S(24), h - S(40), w - S(48), S(22)), false, true);
         }
 
         private void DrawDay(Graphics g, UpcomingDay d, int y, int w, DateTime today)
@@ -1239,7 +1272,12 @@ namespace ZigApp
                 bool isH = ev.Tag == "قمری";
                 bool isG = ev.Tag == "میلادی";
                 Color accent = isH ? Cyber.Lime : (isG ? Cyber.Purple : Cyber.Amber);
-                using (SolidBrush strip = new SolidBrush(Cyber.A(Cyber.Cyan, 14)))
+                int leftX = S(32);
+                int bW = S(24), bH = S(24);
+                int bY = ry + (S(30) - bH) / 2;
+                bool dHot = !ev.Builtin && hoverDelRect.Width > 0 && hoverDelRect.Y == bY;
+                bool eHot = !ev.Builtin && hoverEditRect.Width > 0 && hoverEditRect.Y == bY;
+                using (SolidBrush strip = new SolidBrush((dHot || eHot) ? Cyber.A(Cyber.Magenta, 26) : Cyber.A(Cyber.Cyan, 14)))
                     g.FillRectangle(strip, S(30), ry, w - S(60), S(30));
                 using (SolidBrush tick = new SolidBrush(accent))
                     g.FillRectangle(tick, w - S(30) - S(2), ry, S(2), S(30));
@@ -1267,11 +1305,34 @@ namespace ZigApp
                     tagLeft = hbx;
                 }
 
-                int textLeft = S(38);
+                if (!ev.Builtin)
+                {
+                    Rectangle dr = new Rectangle(leftX, bY, bW, bH);
+                    delRects.Add(dr);
+                    delEvents.Add(ev);
+                    using (GraphicsPath dp = Cyber.Chamfer(new RectangleF(dr.X, dr.Y, dr.Width, dr.Height), 6 * scale))
+                    {
+                        using (SolidBrush sb = new SolidBrush(dHot ? Color.FromArgb(235, 255, 46, 151) : Color.FromArgb(230, 8, 14, 28))) g.FillPath(sb, dp);
+                        using (Pen dpen = new Pen(Cyber.A(Cyber.Magenta, dHot ? 255 : 170), 1f * scale)) g.DrawPath(dpen, dp);
+                    }
+                    Cyber.StrRtl(g, "×", fSub, dHot ? Color.White : Cyber.Magenta, new RectangleF(dr.X, dr.Y, dr.Width, dr.Height), true, false);
+
+                    Rectangle er = new Rectangle(dr.Right + S(6), bY, bW, bH);
+                    editRects.Add(er);
+                    editEvents.Add(ev);
+                    using (GraphicsPath ep = Cyber.Chamfer(new RectangleF(er.X, er.Y, er.Width, er.Height), 6 * scale))
+                    {
+                        using (SolidBrush sb = new SolidBrush(eHot ? Color.FromArgb(235, 0, 240, 255) : Color.FromArgb(230, 8, 14, 28))) g.FillPath(sb, ep);
+                        using (Pen epen = new Pen(Cyber.A(Cyber.Cyan, eHot ? 255 : 170), 1f * scale)) g.DrawPath(epen, ep);
+                    }
+                    DrawPencil(g, er, eHot ? Cyber.Dark : Cyber.Cyan);
+                    leftX = er.Right + S(6);
+                }
+                int textLeft = leftX + S(6);
                 if (ev.Time.Length > 0)
                 {
                     int chipW = S(58), chipH = S(22);
-                    int cx = S(32), cy = ry + (S(30) - chipH) / 2;
+                    int cx = leftX, cy = ry + (S(30) - chipH) / 2;
                     using (GraphicsPath cp = Cyber.Chamfer(new RectangleF(cx, cy, chipW, chipH), 6 * scale))
                     {
                         using (SolidBrush sb = new SolidBrush(Color.FromArgb(220, 6, 12, 26))) g.FillPath(sb, cp);
@@ -1290,21 +1351,60 @@ namespace ZigApp
         protected override void OnMouseMove(MouseEventArgs e)
         {
             bool ch = closeRect.Contains(e.Location);
-            if (ch != closeHover)
+            Point cp = new Point(e.Location.X, e.Location.Y + scrollY);
+            Rectangle hd = Rectangle.Empty, he = Rectangle.Empty;
+            foreach (Rectangle r in delRects) if (r.Contains(cp)) { hd = r; break; }
+            foreach (Rectangle r in editRects) if (r.Contains(cp)) { he = r; break; }
+            if (ch != closeHover || hd != hoverDelRect || he != hoverEditRect)
             {
                 closeHover = ch;
-                Cursor = ch ? Cursors.Hand : Cursors.Default;
-                Invalidate(closeRect);
+                hoverDelRect = hd;
+                hoverEditRect = he;
+                Cursor = (ch || hd.Width > 0 || he.Width > 0) ? Cursors.Hand : Cursors.Default;
+                Invalidate();
             }
             base.OnMouseMove(e);
         }
 
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (closeHover || hoverDelRect.Width > 0 || hoverEditRect.Width > 0)
+            {
+                closeHover = false;
+                hoverDelRect = Rectangle.Empty;
+                hoverEditRect = Rectangle.Empty;
+                Cursor = Cursors.Default;
+                Invalidate();
+            }
+            base.OnMouseLeave(e);
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && closeRect.Contains(e.Location))
+            if (e.Button == MouseButtons.Left)
             {
-                Close();
-                return;
+                if (closeRect.Contains(e.Location))
+                {
+                    Close();
+                    return;
+                }
+                Point cp = new Point(e.Location.X, e.Location.Y + scrollY);
+                for (int i = 0; i < delRects.Count; i++)
+                {
+                    if (delRects[i].Contains(cp))
+                    {
+                        if (DeleteEventClicked != null) DeleteEventClicked(this, new EventEventArgs { Event = delEvents[i] });
+                        return;
+                    }
+                }
+                for (int i = 0; i < editRects.Count; i++)
+                {
+                    if (editRects[i].Contains(cp))
+                    {
+                        if (EditEventClicked != null) EditEventClicked(this, new EventEventArgs { Event = editEvents[i] });
+                        return;
+                    }
+                }
             }
             base.OnMouseDown(e);
         }
@@ -1985,7 +2085,7 @@ namespace ZigApp
             popup.EditEventClicked += delegate(object s, EventEventArgs ee)
             {
                 popup.Cursor = Cursors.Default;
-                EditEvent(ee.Event);
+                EditEvent(ee.Event, null);
             };
 
             popup.UpcomingClicked += delegate { ShowUpcoming(); };
@@ -2070,6 +2170,18 @@ namespace ZigApp
             return all;
         }
 
+        private List<UpcomingDay> BuildUpcomingList()
+        {
+            List<UpcomingDay> list = new List<UpcomingDay>();
+            DateTime start = DateTime.Today;
+            for (int i = 0; i < 30; i++)
+            {
+                DateTime d = start.AddDays(i);
+                list.Add(new UpcomingDay { Date = d, Events = BuildDayEvents(d) });
+            }
+            return list;
+        }
+
         private void ShowUpcoming()
         {
             if (upcomingOpen) return;
@@ -2080,15 +2192,18 @@ namespace ZigApp
             animT = 0.0;
             try
             {
-                List<UpcomingDay> list = new List<UpcomingDay>();
-                DateTime start = DateTime.Today;
-                for (int i = 0; i < 30; i++)
+                using (UpcomingForm dlg = new UpcomingForm(scale, family, techFamily, BuildUpcomingList()))
                 {
-                    DateTime d = start.AddDays(i);
-                    list.Add(new UpcomingDay { Date = d, Events = BuildDayEvents(d) });
-                }
-                using (UpcomingForm dlg = new UpcomingForm(scale, family, techFamily, list))
+                    dlg.EditEventClicked += delegate(object s, EventEventArgs ee) { EditEvent(ee.Event, dlg); };
+                    dlg.DeleteEventClicked += delegate(object s, EventEventArgs ee)
+                    {
+                        DeleteEvent(ee.Event);
+                        LoadEvents();
+                        popup.UpdateContent(DateTime.Now, eventDict);
+                        dlg.Reload(BuildUpcomingList());
+                    };
                     dlg.ShowDialog();
+                }
             }
             catch { }
             upcomingOpen = false;
@@ -2301,19 +2416,21 @@ namespace ZigApp
             Native.KeepTopMost(popup.Handle);
         }
 
-        private void EditEvent(EventInfo ev)
+        private void EditEvent(EventInfo ev, UpcomingForm owner)
         {
             if (ev == null || ev.Builtin) return;
             try
             {
                 using (EventDialog dlg = new EventDialog(scale, family, ev))
                 {
-                    if (dlg.ShowDialog() == DialogResult.OK)
+                    DialogResult res = owner != null ? dlg.ShowDialog(owner) : dlg.ShowDialog();
+                    if (res == DialogResult.OK)
                     {
                         ReplaceEvent(ev, dlg.DateType, dlg.Month, dlg.Day, dlg.HasTime, dlg.Hour, dlg.Minute, dlg.EventText);
                         LoadEvents();
                         popup.UpdateContent(DateTime.Now, eventDict);
                         RepositionPopup();
+                        if (owner != null) owner.Reload(BuildUpcomingList());
                     }
                 }
             }
