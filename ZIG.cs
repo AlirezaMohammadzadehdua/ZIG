@@ -295,6 +295,83 @@ namespace ZigApp
         public EventInfo Event;
     }
 
+    // Official lunar (Hijri) calendar of Iran.
+    // Each entry is the Gregorian date of the 1st of a lunar month, 12 entries per lunar year,
+    // starting at FirstYear month 1. Source: Calendar Center of the Institute of Geophysics,
+    // University of Tehran (official Iranian calendar). Outside this range the tabular .NET
+    // Hijri calendar is used as a fallback, one day back.
+    public static class IranHijri
+    {
+        public const int FirstYear = 1444;
+        private static readonly string[] Starts = {
+            "2022-07-30", "2022-08-29", "2022-09-28", "2022-10-27", "2022-11-26", "2022-12-25",
+            "2023-01-23", "2023-02-22", "2023-03-23", "2023-04-22", "2023-05-21", "2023-06-20",
+            "2023-07-19", "2023-08-18", "2023-09-17", "2023-10-17", "2023-11-15", "2023-12-15",
+            "2024-01-13", "2024-02-11", "2024-03-12", "2024-04-10", "2024-05-10", "2024-06-08",
+            "2024-07-07", "2024-08-06", "2024-09-05", "2024-10-05", "2024-11-03", "2024-12-03",
+            "2025-01-02", "2025-01-31", "2025-03-02", "2025-03-31", "2025-04-29", "2025-05-28",
+            "2025-06-27", "2025-07-26", "2025-08-25", "2025-09-24", "2025-10-23", "2025-11-22",
+            "2025-12-22", "2026-01-21", "2026-02-19", "2026-03-21", "2026-04-19", "2026-05-18",
+            "2026-06-16", "2026-07-16", "2026-08-14", "2026-09-13", "2026-10-12", "2026-11-11",
+            "2026-12-11", "2027-01-10", "2027-02-08", "2027-03-10", "2027-04-09", "2027-05-08",
+            "2027-06-07", "2027-07-06", "2027-08-04", "2027-09-03", "2027-10-02", "2027-11-01",
+            "2027-11-30", "2027-12-30", "2028-01-29", "2028-02-27", "2028-03-28", "2028-04-26",
+            "2028-05-26", "2028-06-24", "2028-07-24", "2028-08-22", "2028-09-21", "2028-10-20",
+            "2028-11-19", "2028-12-18", "2029-01-16", "2029-02-15", "2029-03-17", "2029-04-15"
+        };
+        private static readonly DateTime[] Dates;
+
+        static IranHijri()
+        {
+            Dates = new DateTime[Starts.Length];
+            for (int i = 0; i < Starts.Length; i++)
+                Dates[i] = DateTime.ParseExact(Starts[i], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        public static void GetDate(DateTime d, out int year, out int month, out int day)
+        {
+            d = d.Date;
+            int lo = 0, hi = Dates.Length - 1, idx = -1;
+            while (lo <= hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (Dates[mid] <= d) { idx = mid; lo = mid + 1; }
+                else hi = mid - 1;
+            }
+            // The last table entry has no following month start, so it is left to the fallback.
+            if (idx >= 0 && idx < Dates.Length - 1)
+            {
+                year = FirstYear + idx / 12;
+                month = idx % 12 + 1;
+                day = (d - Dates[idx]).Days + 1;
+                return;
+            }
+            try
+            {
+                HijriCalendar h = new HijriCalendar();
+                h.HijriAdjustment = -1;
+                year = h.GetYear(d);
+                month = h.GetMonth(d);
+                day = h.GetDayOfMonth(d);
+            }
+            catch
+            {
+                HijriCalendar h2 = new HijriCalendar();
+                year = h2.GetYear(d);
+                month = h2.GetMonth(d);
+                day = h2.GetDayOfMonth(d);
+            }
+        }
+
+        public static int GetMonthLength(int year, int month)
+        {
+            int idx = (year - FirstYear) * 12 + (month - 1);
+            if (idx >= 0 && idx + 1 < Dates.Length)
+                return (Dates[idx + 1] - Dates[idx]).Days;
+            return (month % 2 == 1) ? 30 : 29;
+        }
+    }
+
     // ===================== Hover popup (cyberpunk HUD) =====================
     public class PopupForm : NoActivateForm
     {
@@ -372,11 +449,10 @@ namespace ZigApp
         public void UpdateContent(DateTime now, Dictionary<string, List<EventInfo>> dict)
         {
             PersianCalendar faCal = new PersianCalendar();
-            HijriCalendar hCal = new HijriCalendar();
-            hCal.HijriAdjustment = 0;
 
             int jy = faCal.GetYear(now), jm = faCal.GetMonth(now), jd = faCal.GetDayOfMonth(now);
-            int hy = hCal.GetYear(now), hm = hCal.GetMonth(now), hd = hCal.GetDayOfMonth(now);
+            int hy, hm, hd;
+            IranHijri.GetDate(now, out hy, out hm, out hd);
             int gy = now.Year, gm = now.Month, gd = now.Day;
 
             string[] faMonths = { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
@@ -981,10 +1057,9 @@ namespace ZigApp
         private void DrawDay(Graphics g, UpcomingDay d, int y, int w, DateTime today)
         {
             PersianCalendar fa = new PersianCalendar();
-            HijriCalendar hi = new HijriCalendar();
-            hi.HijriAdjustment = 0;
             int jy = fa.GetYear(d.Date), jm = fa.GetMonth(d.Date), jd = fa.GetDayOfMonth(d.Date);
-            int hy = hi.GetYear(d.Date), hm = hi.GetMonth(d.Date), hd = hi.GetDayOfMonth(d.Date);
+            int hy, hm, hd;
+            IranHijri.GetDate(d.Date, out hy, out hm, out hd);
             int diff = (int)(d.Date.Date - today).TotalDays;
             string rel = diff == 0 ? "امروز" : (diff == 1 ? "فردا" : PopupForm.FaNum(diff.ToString()) + " روز بعد");
 
@@ -1354,10 +1429,8 @@ namespace ZigApp
             string[] months = type == 1 ? HijriMonths : (type == 2 ? GregMonths : JalaliMonths);
             if (type == 1)
             {
-                HijriCalendar hc = new HijriCalendar();
-                hc.HijriAdjustment = 0;
-                m = hc.GetMonth(now);
-                d = hc.GetDayOfMonth(now);
+                int hyNow;
+                IranHijri.GetDate(now, out hyNow, out m, out d);
             }
             else if (type == 2)
             {
@@ -1386,7 +1459,7 @@ namespace ZigApp
             int m = cbMonth.SelectedIndex + 1;
             if (m < 1) m = 1;
             int max;
-            if (dateType == 1) max = (m == 12) ? 30 : (m % 2 == 1 ? 30 : 29);
+            if (dateType == 1) max = 30;
             else if (dateType == 2) max = DateTime.DaysInMonth(DateTime.Now.Year, m);
             else max = m <= 6 ? 31 : 30;
             cbDay.BeginUpdate();
@@ -1775,10 +1848,9 @@ namespace ZigApp
         private List<EventInfo> BuildDayEvents(DateTime date)
         {
             PersianCalendar fa = new PersianCalendar();
-            HijriCalendar hi = new HijriCalendar();
-            hi.HijriAdjustment = 0;
             int jm = fa.GetMonth(date), jd = fa.GetDayOfMonth(date);
-            int hm = hi.GetMonth(date), hd = hi.GetDayOfMonth(date);
+            int hyIgnored, hm, hd;
+            IranHijri.GetDate(date, out hyIgnored, out hm, out hd);
             string[] keys = { "H:" + hm + "/" + hd, jm + "/" + jd, "G:" + date.Month + "/" + date.Day };
             List<EventInfo> timed = new List<EventInfo>();
             List<EventInfo> untimed = new List<EventInfo>();
