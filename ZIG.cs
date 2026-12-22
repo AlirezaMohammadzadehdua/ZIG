@@ -564,7 +564,9 @@ namespace ZigApp
             int fTotal = preSize.Width + fGap + fHeart + fGap + brandSize.Width;
             int fStart = S(18) + (newW - S(36) - fTotal) / 2;
             linkRect = new Rectangle(fStart, newH - S(32), fTotal, S(20));
-            upcomingRect = new Rectangle(S(18), S(119), S(150), S(26));
+            // size the "روزهای آینده" link to its text so its left edge sits on the content margin
+            Size upSize = TextRenderer.MeasureText("روزهای آینده ›", fMore, new Size(int.MaxValue, 1000), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            upcomingRect = new Rectangle(S(18), S(119), Math.Max(S(90), upSize.Width + S(4)), S(26));
             Invalidate();
         }
 
