@@ -397,12 +397,16 @@ namespace ZigApp
         public event EventHandler UpcomingClicked;
         private List<Rectangle> delRects = new List<Rectangle>();
         private List<int> delIdx = new List<int>();
+        private List<Rectangle> editRects = new List<Rectangle>();
+        private List<int> editIdx = new List<int>();
         private int hoverDel = -1;
+        private int hoverEdit = -1;
         private bool addHover = false;
         private int frame = 0;
 
         public event EventHandler AddEventClicked;
         public event EventHandler<EventEventArgs> DeleteEventClicked;
+        public event EventHandler<EventEventArgs> EditEventClicked;
 
         private int S(float v) { return (int)Math.Round(v * scale); }
 
@@ -525,6 +529,20 @@ namespace ZigApp
             return sb.ToString();
         }
 
+        private void DrawPencil(Graphics g, Rectangle r, Color c)
+        {
+            float cx = r.X + r.Width / 2f;
+            float cy = r.Y + r.Height / 2f;
+            float u = r.Width * 0.19f;
+            using (Pen p = new Pen(c, Math.Max(1.6f, 2f * scale)))
+            {
+                p.StartCap = LineCap.Round;
+                p.EndCap = LineCap.Round;
+                g.DrawLine(p, cx - u * 0.75f, cy + u * 0.75f, cx + u * 1.05f, cy - u * 1.05f);
+                g.DrawLine(p, cx - u * 1.35f, cy + u * 1.35f, cx - u * 0.55f, cy + u * 0.95f);
+            }
+        }
+
         private void DrawTech(Graphics g, string text, Font font, Color glow, Color main, Rectangle rect, int glowAlpha, float spread)
         {
             if (glowAlpha > 0)
@@ -547,13 +565,19 @@ namespace ZigApp
             {
                 if (delRects[i].Contains(e.Location)) { hd = delIdx[i]; break; }
             }
-            if (h != addHover || hd != hoverDel || lh != linkHover || uh != upcomingHover)
+            int he = -1;
+            for (int i = 0; i < editRects.Count; i++)
+            {
+                if (editRects[i].Contains(e.Location)) { he = editIdx[i]; break; }
+            }
+            if (h != addHover || hd != hoverDel || he != hoverEdit || lh != linkHover || uh != upcomingHover)
             {
                 addHover = h;
                 hoverDel = hd;
+                hoverEdit = he;
                 linkHover = lh;
                 upcomingHover = uh;
-                this.Cursor = (h || lh || uh || hd >= 0) ? Cursors.Hand : Cursors.Default;
+                this.Cursor = (h || lh || uh || hd >= 0 || he >= 0) ? Cursors.Hand : Cursors.Default;
                 Invalidate();
             }
             base.OnMouseMove(e);
@@ -561,10 +585,11 @@ namespace ZigApp
 
         protected override void OnMouseLeave(EventArgs e)
         {
-            if (addHover || hoverDel >= 0 || linkHover || upcomingHover)
+            if (addHover || hoverDel >= 0 || hoverEdit >= 0 || linkHover || upcomingHover)
             {
                 addHover = false;
                 hoverDel = -1;
+                hoverEdit = -1;
                 linkHover = false;
                 upcomingHover = false;
                 this.Cursor = Cursors.Default;
@@ -599,6 +624,16 @@ namespace ZigApp
                         int ei = delIdx[k];
                         if (ei >= 0 && ei < events.Count && DeleteEventClicked != null)
                             DeleteEventClicked(this, new EventEventArgs { Event = events[ei] });
+                        return;
+                    }
+                }
+                for (int k = 0; k < editRects.Count; k++)
+                {
+                    if (editRects[k].Contains(e.Location))
+                    {
+                        int ei = editIdx[k];
+                        if (ei >= 0 && ei < events.Count && EditEventClicked != null)
+                            EditEventClicked(this, new EventEventArgs { Event = events[ei] });
                         return;
                     }
                 }
@@ -737,6 +772,8 @@ namespace ZigApp
             // event rows
             delRects.Clear();
             delIdx.Clear();
+            editRects.Clear();
+            editIdx.Clear();
             int rowY = S(154);
             int rowH = S(40);
             int badgeW = S(56);
@@ -758,8 +795,9 @@ namespace ZigApp
                     bool isG = ev.Tag == "میلادی";
                     Color accent = isH ? Cyber.Lime : (isG ? Cyber.Purple : Cyber.Amber);
                     bool delHot = (hoverDel == i);
+                    bool editHot = (hoverEdit == i);
 
-                    using (SolidBrush strip = new SolidBrush(delHot ? Cyber.A(Cyber.Magenta, 26) : Cyber.A(Cyber.Cyan, 16)))
+                    using (SolidBrush strip = new SolidBrush(delHot || editHot ? Cyber.A(Cyber.Magenta, 26) : Cyber.A(Cyber.Cyan, 16)))
                         g.FillRectangle(strip, 18 * scale, rowY + 3 * scale, w - 36 * scale, 34 * scale);
                     using (SolidBrush tick = new SolidBrush(accent))
                         g.FillRectangle(tick, w - 18 * scale - 2 * scale, rowY + 3 * scale, 2 * scale, 34 * scale);
@@ -791,8 +829,19 @@ namespace ZigApp
                             using (Pen dpen = new Pen(Cyber.A(Cyber.Magenta, delHot ? 255 : 170), 1.2f * scale)) g.DrawPath(dpen, dp);
                         }
                         Cyber.TextRtl(g, "×", fBadge, delHot ? Color.White : Cyber.Magenta, dr, true, false);
-                        textLeft = dx0 + delW + S(8);
-                        chipOrigin = dx0 + delW + S(6);
+                        // edit button next to delete
+                        int ex0 = dx0 + delW + S(6);
+                        Rectangle er = new Rectangle(ex0, dy0, delW, delH);
+                        editRects.Add(er);
+                        editIdx.Add(i);
+                        using (GraphicsPath ep = Cyber.Chamfer(new RectangleF(ex0, dy0, delW, delH), 6 * scale))
+                        {
+                            using (SolidBrush sb = new SolidBrush(editHot ? Color.FromArgb(235, 0, 240, 255) : Color.FromArgb(230, 8, 14, 28))) g.FillPath(sb, ep);
+                            using (Pen epen = new Pen(Cyber.A(Cyber.Cyan, editHot ? 255 : 170), 1.2f * scale)) g.DrawPath(epen, ep);
+                        }
+                        DrawPencil(g, er, editHot ? Cyber.Dark : Cyber.Cyan);
+                        textLeft = ex0 + delW + S(8);
+                        chipOrigin = ex0 + delW + S(6);
                     }
                     else
                     {
@@ -1237,6 +1286,7 @@ namespace ZigApp
         private NeonButton btnJalali, btnHijri, btnGreg, btnTime, btnSave, btnCancel;
         private ComboBox cbMonth, cbDay, cbHour, cbMinute;
         private int dateType = 0;
+        private bool EditMode = false;
         private bool timeOn = false, closeHover = false, initDone = false, hostFocus = false;
         private Rectangle closeRect;
         private string errorMsg = "";
@@ -1244,6 +1294,42 @@ namespace ZigApp
         private static readonly string[] JalaliMonths = { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
         private static readonly string[] HijriMonths = { "محرم", "صفر", "ربیع\u200cالاول", "ربیع\u200cالثانی", "جمادی\u200cالاول", "جمادی\u200cالثانی", "رجب", "شعبان", "رمضان", "شوال", "ذی\u200cالقعده", "ذی\u200cالحجه" };
         private static readonly string[] GregMonths = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
+
+        public EventDialog(float dpiScale, FontFamily family, EventInfo ev) : this(dpiScale, family)
+        {
+            EditMode = true;
+            txtTitle.Text = ev.Text;
+            btnSave.Text = "ذخیره تغییرات";
+            int dt = 0, mm = 0, dd = 0;
+            string k = ev.Key ?? "";
+            if (k.StartsWith("H:")) { dt = 1; k = k.Substring(2); }
+            else if (k.StartsWith("G:")) { dt = 2; k = k.Substring(2); }
+            int sl = k.IndexOf('/');
+            if (sl > 0)
+            {
+                int.TryParse(k.Substring(0, sl), out mm);
+                int.TryParse(k.Substring(sl + 1), out dd);
+            }
+            if (ev.Time.Length >= 5)
+            {
+                int hh, mi;
+                if (int.TryParse(ev.Time.Substring(0, 2), out hh) && int.TryParse(ev.Time.Substring(3, 2), out mi))
+                {
+                    timeOn = true;
+                    btnTime.Selected = true;
+                    cbHour.ForeColor = Cyber.Text;
+                    cbMinute.ForeColor = Cyber.Text;
+                    cbHour.SelectedIndex = hh;
+                    cbMinute.SelectedIndex = mi;
+                }
+            }
+            initDone = false;
+            SetType(dt);
+            if (mm >= 1 && mm <= cbMonth.Items.Count) cbMonth.SelectedIndex = mm - 1;
+            UpdateDays(dd);
+            initDone = true;
+            Invalidate();
+        }
 
         public bool IsHijri;
         public bool IsGregorian;
@@ -1629,9 +1715,10 @@ namespace ZigApp
             using (LinearGradientBrush lb = new LinearGradientBrush(bar, Cyber.Cyan, Cyber.Magenta, 0f)) g.FillRectangle(lb, bar);
 
             // header
-            Cyber.GlowRtl(g, "// ثبت رویداد جدید", fTitle, Cyber.Magenta, new RectangleF(P(24), P(10), w - P(48), P(28)), false, 2f * scale, 55);
-            Cyber.TextRtl(g, "// ثبت رویداد جدید", fTitle, Color.FromArgb(255, 244, 251), new Rectangle(P(24), P(10), w - P(48), P(28)), false, false);
-            Cyber.StrLtr(g, "EVENT.ADD // WRITE TO events.txt", fTiny, Cyber.A(Cyber.Cyan, 150), new RectangleF(P(58), P(40), P(240), P(12)), false);
+            string headText = EditMode ? "// ویرایش رویداد" : "// ثبت رویداد جدید";
+            Cyber.GlowRtl(g, headText, fTitle, Cyber.Magenta, new RectangleF(P(24), P(10), w - P(48), P(28)), false, 2f * scale, 55);
+            Cyber.TextRtl(g, headText, fTitle, Color.FromArgb(255, 244, 251), new Rectangle(P(24), P(10), w - P(48), P(28)), false, false);
+            Cyber.StrLtr(g, EditMode ? "EVENT.EDIT // WRITE TO events.txt" : "EVENT.ADD // WRITE TO events.txt", fTiny, Cyber.A(Cyber.Cyan, 150), new RectangleF(P(58), P(40), P(240), P(12)), false);
 
             // close box
             using (GraphicsPath cp = Cyber.Chamfer(new RectangleF(closeRect.X, closeRect.Y, closeRect.Width, closeRect.Height), 6 * scale))
@@ -1776,18 +1863,15 @@ namespace ZigApp
             {
                 DeleteEvent(ee.Event);
                 LoadEvents();
-                DateTime now = DateTime.Now;
-                popup.UpdateContent(now, eventDict);
-                if (popup.Visible)
-                {
-                    targetX = screenBounds.Right - popup.Width - (int)Math.Round(10 * scale);
-                    targetY = workArea.Bottom - popup.Height - (int)Math.Round(8 * scale);
-                    if (targetY < screenBounds.Top + (int)(10 * scale))
-                        targetY = screenBounds.Top + (int)(10 * scale);
-                    popup.Location = new Point(targetX, targetY);
-                    popupHitRect = Rectangle.Inflate(new Rectangle(targetX, targetY, popup.Width, popup.Height), (int)(10 * scale), (int)(10 * scale));
-                    Native.KeepTopMost(popup.Handle);
-                }
+                popup.UpdateContent(DateTime.Now, eventDict);
+                RepositionPopup();
+            };
+
+            // edit button on each event row inside the popup
+            popup.EditEventClicked += delegate(object s, EventEventArgs ee)
+            {
+                popup.Cursor = Cursors.Default;
+                EditEvent(ee.Event);
             };
 
             popup.UpcomingClicked += delegate { ShowUpcoming(); };
@@ -2075,6 +2159,37 @@ namespace ZigApp
             return FontFamily.GenericSansSerif;
         }
 
+        private void RepositionPopup()
+        {
+            if (!popup.Visible) return;
+            targetX = screenBounds.Right - popup.Width - (int)Math.Round(10 * scale);
+            targetY = workArea.Bottom - popup.Height - (int)Math.Round(8 * scale);
+            if (targetY < screenBounds.Top + (int)(10 * scale))
+                targetY = screenBounds.Top + (int)(10 * scale);
+            popup.Location = new Point(targetX, targetY);
+            popupHitRect = Rectangle.Inflate(new Rectangle(targetX, targetY, popup.Width, popup.Height), (int)(10 * scale), (int)(10 * scale));
+            Native.KeepTopMost(popup.Handle);
+        }
+
+        private void EditEvent(EventInfo ev)
+        {
+            if (ev == null || ev.Builtin) return;
+            try
+            {
+                using (EventDialog dlg = new EventDialog(scale, family, ev))
+                {
+                    if (dlg.ShowDialog() == DialogResult.OK)
+                    {
+                        ReplaceEvent(ev, dlg.DateType, dlg.Month, dlg.Day, dlg.HasTime, dlg.Hour, dlg.Minute, dlg.EventText);
+                        LoadEvents();
+                        popup.UpdateContent(DateTime.Now, eventDict);
+                        RepositionPopup();
+                    }
+                }
+            }
+            catch { }
+        }
+
         private void DeleteEvent(EventInfo ev)
         {
             if (ev == null) return;
@@ -2120,6 +2235,32 @@ namespace ZigApp
                 }
                 catch { }
             }
+        }
+
+        private void ReplaceEvent(EventInfo ev, int dateType, int month, int day, bool hasTime, int hour, int minute, string text)
+        {
+            try
+            {
+                string evFile = Path.Combine(localDir, "events.txt");
+                string line = (dateType == 1 ? "H:" : (dateType == 2 ? "G:" : "")) + month + "/" + day +
+                    (hasTime ? "@" + hour.ToString("00") + ":" + minute.ToString("00") : "") +
+                    "=" + text.Replace("\r", " ").Replace("\n", " ").Trim();
+                if (File.Exists(evFile) && ev.SourceLine.Length > 0)
+                {
+                    string[] lines = File.ReadAllLines(evFile, Encoding.UTF8);
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        if (lines[i].Trim() == ev.SourceLine)
+                        {
+                            lines[i] = line;
+                            File.WriteAllText(evFile, string.Join("\r\n", lines) + "\r\n", new UTF8Encoding(true));
+                            return;
+                        }
+                    }
+                }
+                AppendEvent(dateType, month, day, hasTime, hour, minute, text);
+            }
+            catch { }
         }
 
         private void AppendEvent(int dateType, int month, int day, bool hasTime, int hour, int minute, string text)
