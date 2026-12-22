@@ -6,7 +6,7 @@
 
 **زیگ** یک تقویم و ساعت فارسی برای نوار وظیفه (Tray) ویندوز است. با بردن نشانگر ماوس روی ساعت و تاریخ گوشه پایین-راست ویندوز، پاپ‌آپ زیگ با تاریخ شمسی، تاریخ قمری، تاریخ میلادی، ساعت زنده و مناسبت‌های امروز باز می‌شود. از داخل همین پاپ‌آپ می‌توانید رویداد جدید (شمسی، قمری یا میلادی، با ساعت دلخواه) ثبت کنید و رویدادهایی را که خودتان ثبت کرده‌اید ویرایش یا حذف کنید. با دکمه «روزهای آینده» هم فهرست مناسبت‌های ۳۰ روز آینده را با تاریخ هر روز در هر سه تقویم ببینید؛ در همین پنجره یک کادر جست‌وجو هست که مناسبت‌ها را بر اساس متن پیدا می‌کند. رویدادهایی را هم که خودتان ثبت کرده‌اید از همان‌جا می‌توانید ویرایش یا حذف کنید. رویدادهایی که ساعت دارند، سر ساعت همان روز یک اعلان ویندوز نشان می‌دهند. تاریخ قمری از جدول تقویم رسمی ایران (مرکز تقویم مؤسسه ژئوفیزیک دانشگاه تهران) خوانده می‌شود. مناسبت‌هایی که تعطیل رسمی ایران هستند با نشان «تعطیل» کنار نامشان مشخص شده‌اند. مناسبت‌های تقویمی (شمسی و قمری) ثابت‌اند و حذف نمی‌شوند.
 
-**ZIG** is a Persian (Jalali) + Hijri tray calendar and clock for Windows. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event in the Jalali, Hijri or Gregorian calendar, with an optional time. Edit or delete the events you added yourself right from the popup. The **Upcoming** button lists the events of the next 30 days with each day shown in all three calendars, and has a search box to find events by text. The Hijri date comes from the official Iranian calendar table (Calendar Center of the University of Tehran). Official Iranian public holidays carry a «تعطیل» badge next to the event name. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`. Events that have a time also show a Windows notification at that time on their day.
+**ZIG** is a Persian (Jalali) + Hijri tray calendar and clock for Windows. Hover over the clock/date area in the bottom-right corner of the taskbar to open the popup. You can add a new event in the Jalali, Hijri or Gregorian calendar, with an optional time. Edit or delete the events you added yourself right from the popup. The **Upcoming** button lists the events of the next 30 days with each day shown in all three calendars, and has a search box to find events by text. The Hijri date comes from the official Iranian calendar table (Calendar Center of the University of Tehran). Official Iranian public holidays carry a «تعطیل» badge next to the event name. Built-in calendar events (Jalali and Hijri) are fixed and cannot be deleted. Everything is stored in `events.txt`. To update, just run the newer `ZIG.exe`: it closes the running copy, replaces it and starts again, and your events stay untouched. Events that have a time also show a Windows notification at that time on their day.
 
 ---
 
@@ -21,6 +21,8 @@
 - فایل `events.txt` و پوشه `fonts` را (در صورت وجود) کنار آن کپی می‌کند،
 - در `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` با نام `ZIG` برای اجرای خودکار با ویندوز ثبت می‌شود،
 - نسخه نصب‌شده را با سوییچ `--startup` اجرا می‌کند و خودش می‌بندد.
+
+برای به‌روزرسانی هم فقط فایل `ZIG.exe` جدی‌دتر را اجرا کنید. اگر نسخه قدیمی باز باشد، نسخه جدید آن را می‌بندد، جایگزینش می‌کند و دوباره اجرا می‌شود. فایل `events.txt` دست‌نخورده می‌ماند.
 
 > نیازمندی: ویندوز با .NET Framework 4.x (به‌صورت پیش‌فرض نصب است). هیچ نصب اضافه‌ای لازم نیست.
 

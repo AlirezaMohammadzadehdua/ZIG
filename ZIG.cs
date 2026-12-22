@@ -31,13 +31,42 @@ namespace ZigApp
             string localDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZIG");
             string installedExe = Path.Combine(localDir, "ZIG.exe");
 
-            // نصب خودکار در LocalAppData و ثبت در Startup در اولین اجرا
+            // نصب یا به‌روزرسانی خودکار در LocalAppData و ثبت در Startup
             if (!string.Equals(exePath, installedExe, StringComparison.OrdinalIgnoreCase))
             {
                 try
                 {
                     Directory.CreateDirectory(localDir);
-                    File.Copy(exePath, installedExe, true);
+
+                    // بستن نسخه در حال اجرا تا فایل نصب‌شده قفل نباشد
+                    try
+                    {
+                        foreach (Process p in Process.GetProcessesByName("ZIG"))
+                        {
+                            if (p.Id == Process.GetCurrentProcess().Id) continue;
+                            try
+                            {
+                                p.Kill();
+                                p.WaitForExit(3000);
+                            }
+                            catch { }
+                        }
+                    }
+                    catch { }
+
+                    bool copied = false;
+                    long srcLen = new FileInfo(exePath).Length;
+                    for (int attempt = 0; attempt < 12; attempt++)
+                    {
+                        try
+                        {
+                            File.Copy(exePath, installedExe, true);
+                            if (new FileInfo(installedExe).Length == srcLen) { copied = true; break; }
+                        }
+                        catch { }
+                        Thread.Sleep(250);
+                    }
+                    if (!copied) throw new IOException("copy failed");
 
                     string srcDir = Path.GetDirectoryName(exePath);
                     string srcEvents = Path.Combine(srcDir, "events.txt");
