@@ -872,8 +872,8 @@ namespace ZigApp
                     using (SolidBrush tick = new SolidBrush(accent))
                         g.FillRectangle(tick, w - 18 * scale - 2 * scale, rowY + 3 * scale, 2 * scale, 34 * scale);
 
-                    // badge (right)
-                    int bx = w - S(18) - badgeW;
+                    // badge (right) - leave a gap so the accent bar stays outside the badge
+                    int bx = w - S(18) - S(7) - badgeW;
                     int by = rowY + (rowH - badgeH) / 2;
                     using (GraphicsPath bp = Cyber.Chamfer(new RectangleF(bx, by, badgeW, badgeH), 6 * scale))
                     {
@@ -1356,7 +1356,7 @@ namespace ZigApp
                     g.FillRectangle(tick, w - S(30) - S(2), ry, S(2), S(30));
 
                 int badgeW = S(52), badgeH = S(22);
-                int bx = w - S(30) - badgeW;
+                int bx = w - S(30) - S(7) - badgeW;
                 int by = ry + (S(30) - badgeH) / 2;
                 using (GraphicsPath bp = Cyber.Chamfer(new RectangleF(bx, by, badgeW, badgeH), 6 * scale))
                 {
