@@ -543,14 +543,14 @@ namespace ZigApp
                 }
             }
             addBtnRect = new Rectangle(S(18), newH - S(76), newW - S(36), S(40));
-            // footer link covers only the word ZIG next to "made with" and the heart
+            // footer link covers the whole "made with <heart> ZIG" phrase
             Size preSize = TextRenderer.MeasureText("made with", fLink, new Size(int.MaxValue, 1000), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             Size brandSize = TextRenderer.MeasureText(RepoLabel, fLink, new Size(int.MaxValue, 1000), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             int fGap = S(6);
             int fHeart = S(11);
             int fTotal = preSize.Width + fGap + fHeart + fGap + brandSize.Width;
             int fStart = S(18) + (newW - S(36) - fTotal) / 2;
-            linkRect = new Rectangle(fStart + preSize.Width + fGap + fHeart + fGap, newH - S(32), brandSize.Width, S(20));
+            linkRect = new Rectangle(fStart, newH - S(32), fTotal, S(20));
             upcomingRect = new Rectangle(S(18), S(119), S(150), S(26));
             Invalidate();
         }
@@ -996,18 +996,21 @@ namespace ZigApp
             }
             Cyber.TextRtl(g, "+ ثبت رویداد جدید", fBtn, addHover ? Color.White : Cyber.Cyan, addBtnRect, true, false);
 
-            // footer: made with <heart> ZIG - only ZIG is the link
+            // footer: made with <heart> ZIG - the whole phrase is the link
             string footerPre = "made with";
             Size fpSize = TextRenderer.MeasureText(g, footerPre, fLink, new Size(int.MaxValue, linkRect.Height), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             int fGap = S(6);
             int fHeart = S(11), fHeartH = S(10);
-            int preX = linkRect.X - fGap - fHeart - fGap - fpSize.Width;
+            int preX = linkRect.X;
+            int heartX = preX + fpSize.Width + fGap;
+            int brandX = heartX + fHeart + fGap;
+            int brandW = Math.Max(0, linkRect.Right - brandX);
             TextFormatFlags fFlags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
-            TextRenderer.DrawText(g, footerPre, fLink, new Rectangle(preX, linkRect.Y, fpSize.Width, linkRect.Height), linkHover ? Cyber.Text : Cyber.Dim, fFlags);
-            RectangleF heartRect = new RectangleF(linkRect.X - fGap - fHeart, linkRect.Y + (linkRect.Height - fHeartH) / 2f, fHeart, fHeartH);
+            TextRenderer.DrawText(g, footerPre, fLink, new Rectangle(preX, linkRect.Y, fpSize.Width, linkRect.Height), linkHover ? Color.White : Cyber.Dim, fFlags);
+            RectangleF heartRect = new RectangleF(heartX, linkRect.Y + (linkRect.Height - fHeartH) / 2f, fHeart, fHeartH);
             DrawHeart(g, heartRect, linkHover ? Color.FromArgb(255, 130, 195) : Cyber.Magenta);
             Color lc = linkHover ? Color.White : Color.FromArgb(190, 252, 255);
-            TextRenderer.DrawText(g, RepoLabel, fLink, linkRect, lc, fFlags);
+            TextRenderer.DrawText(g, RepoLabel, fLink, new Rectangle(brandX, linkRect.Y, brandW, linkRect.Height), lc, fFlags);
             using (Pen ul = new Pen(Cyber.A(linkHover ? Color.White : Cyber.Cyan, linkHover ? 255 : 190), 1.2f * scale))
                 g.DrawLine(ul, linkRect.X, linkRect.Bottom - S(2), linkRect.Right, linkRect.Bottom - S(2));
         }
